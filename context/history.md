@@ -85,3 +85,12 @@
   - `src/lib/arima/forecast.ts`: `forecast(values, lastYear, order, horizon)` → points with 95% CI (`pred ± 1.96·√variance`, lower clamped at 0); throws "ARIMA(p,d,q) failed to fit this series" on non-finite output; frees the WASM model with `destroy()`
   - `src/lib/arima/metrics.ts`: `mae`, `rmse`, `mape` (skips actual = 0, returns %); `src/lib/arima/outlook.ts`: `getOutlook` with `OUTLOOK_THRESHOLD = 0.05`
   - `arima` itself rejects series too short for the order ("Series too short… Minimum length … is 11"); a perfectly linear series gives a zero-width CI
+- ARIMA Model Settings (**Dec 1, 2026**) - manage ARIMA(p, d, q) configurations and the active model on `/settings/models`
+  - `/settings/models` (`requirePermission("model:Read")`), linked from a Settings card: table with Name, Order `ARIMA(p, d, q)`, Active badge, Created (formatted in `Asia/Manila`), active model first
+  - Buttons depend on permissions: Add (`model:Create`), Edit (`model:Update`), Set active (`model:Activate`), Delete (`model:Delete`); Edit and Delete are hidden when the model has predictions, Set active and Delete are hidden on the active model; Viewers see the list only
+  - `src/actions/models.ts`: `createModel`, `updateModel`, `activateModel`, `deleteModel` (authorize → Zod → `withAuditUser` → `revalidatePath` → `{ success, data, error }`); `P2002` → "Name already used"
+  - Edit and delete re-check predictions on the server ("This model has predictions. Create a new model instead."); the active model can't be deleted, so there is always one active model
+  - `activateModel` locks the model rows (`SELECT … FOR UPDATE`) before deactivating the others; without it two simultaneous activations left two models active
+  - `src/types/model.ts`: Zod schema (name 1–50, `p`/`q` 0–5, `d` 0–2, empty number → "required" instead of 0), `ModelRow`, `formatModelOrder()`
+  - Seed upserts `ARIMA(1,1,1)` by name without touching `isActive` on re-seed; a newly created default is only active when no other model is
+  - Reuses `ConfirmDeleteDialog` from `components/locations`

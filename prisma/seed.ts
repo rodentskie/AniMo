@@ -73,6 +73,8 @@ const ADMIN_USER = {
   role: "Admin",
 };
 
+const DEFAULT_MODEL = { name: "ARIMA(1,1,1)", p: 1, d: 1, q: 1 };
+
 async function seedPolicies() {
   for (const { name, description, actions } of SYSTEM_POLICIES) {
     await prisma.policy.upsert({
@@ -136,11 +138,24 @@ async function seedAdmin() {
   });
 }
 
+// Leaves isActive alone on re-seed so an admin's choice of active model is kept,
+// and only activates a newly created default when no other model is active.
+async function seedDefaultModel() {
+  const { name, p, d, q } = DEFAULT_MODEL;
+  const hasActive = (await prisma.arimaModel.count({ where: { isActive: true } })) > 0;
+  await prisma.arimaModel.upsert({
+    where: { name },
+    update: {},
+    create: { name, p, d, q, isActive: !hasActive },
+  });
+}
+
 async function main() {
   await seedPolicies();
   await seedRoles();
   await seedAdmin();
-  console.log("Seeded system policies, roles and admin user");
+  await seedDefaultModel();
+  console.log("Seeded system policies, roles, admin user and default ARIMA model");
 }
 
 main()
