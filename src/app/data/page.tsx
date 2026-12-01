@@ -2,6 +2,7 @@ import { Card, Container, Grid, Heading, Link, Stack, Text } from "@chakra-ui/re
 import type { Metadata } from "next"
 import NextLink from "next/link"
 import { HistoricalDataForm } from "@/components/data/HistoricalDataForm"
+import { HistoricalProductionChart } from "@/components/data/HistoricalProductionChart"
 import type { LocationOption } from "@/components/data/LocationSelect"
 import { ProductionRecordsTable } from "@/components/data/ProductionRecordsTable"
 import { ReadOnlyDataCard } from "@/components/data/ReadOnlyDataCard"
@@ -9,7 +10,7 @@ import { AppShell } from "@/components/layout/AppShell"
 import { can, requirePermission } from "@/lib/guards"
 import { formatLocation } from "@/lib/location"
 import { prisma } from "@/lib/prisma"
-import type { ProductionRecordRow } from "@/types/production"
+import type { ProductionChartPoint, ProductionRecordRow } from "@/types/production"
 
 export const metadata: Metadata = {
   title: "Data",
@@ -35,6 +36,18 @@ async function getRecords(locationId: string): Promise<ProductionRecordRow[]> {
     select: { id: true, year: true, irrigation: true, production: true },
   })
   return records.map((record) => ({ ...record, production: record.production.toFixed(2) }))
+}
+
+// One row per year, oldest first; a missing series stays null so the chart shows a gap.
+function toChartData(records: ProductionRecordRow[]): ProductionChartPoint[] {
+  const byYear = new Map<number, ProductionChartPoint>()
+  for (const record of records) {
+    const point = byYear.get(record.year) ?? { year: record.year, irrigated: null, nonIrrigated: null }
+    const key = record.irrigation === "IRRIGATED" ? "irrigated" : "nonIrrigated"
+    point[key] = Number(record.production)
+    byYear.set(record.year, point)
+  }
+  return [...byYear.values()].sort((a, b) => a.year - b.year)
 }
 
 function NoLocationsCard({ canAddLocation }: { canAddLocation: boolean }) {
@@ -89,6 +102,7 @@ export default async function DataPage({ searchParams }: DataPageProps) {
                 </>
               )}
             </Stack>
+            {selected && <HistoricalProductionChart locationName={selected.label} data={toChartData(records)} />}
           </Grid>
         </Stack>
       </Container>
