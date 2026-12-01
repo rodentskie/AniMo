@@ -135,3 +135,10 @@
   - `/settings` shows Account (Profile, Change password) first, then an Administration grid of Locations (`location:Read`), ARIMA Models (`model:Read`) and Users (`iam:ReadUsers`), hidden when none are allowed
   - The Users link points to `/settings/users`, which 404s until spec 18
   - The existing audit trigger already strips `passwordHash` from `users` rows
+- User Management (**Dec 1, 2026**) - `/settings/users` page (`iam:ReadUsers`) where admins add, edit, deactivate/activate users and reset passwords (`iam:ManageUsers`)
+  - `src/types/user.ts`: `createUserSchema` (name via `profileSchema`, email trimmed + lowercased, temporary password 8–72, at least one role, role ids de-duplicated), `updateUserSchema` (name + roles), `temporaryPasswordSchema`, `ADMIN_ROLE_NAME = "Admin"`
+  - `src/actions/users.ts`: `createUser`, `updateUser`, `setUserActive`, `resetUserPassword` (authorize `iam:ManageUsers` → Zod → `withAuditUser` → `revalidatePath`); `P2002` → "Email already used"; bcrypt cost 12; deactivating and resetting a password increment `tokenVersion`
+  - Role changes only delete removed roles and insert added ones (same transaction), so `audit_logs` records only real changes
+  - Safety rules: can't deactivate yourself or remove your own Admin role; the last active Admin can't be deactivated or lose the role. Checks lock the Admin `roles` row (`FOR UPDATE`) so concurrent changes can't both pass
+  - `UsersTable` (role badges, "(you)", last login in Asia/Manila), `UserFormDialog` (add/edit, role checkboxes, email read-only on edit), `ResetPasswordDialog`, `UserRowActions` (no Deactivate button on your own row)
+  - Anyone with `iam:ManageUsers` can grant any role, including Admin; only Admins have it today
