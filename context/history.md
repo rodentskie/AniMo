@@ -124,3 +124,7 @@
   - `FeedbackAverages`: green `Progress` bar out of 5 and "4.7 / 5" per criterion, "Based on N responses", or "No feedback yet."
   - `FeedbackForm`: a `RatingGroup` per criterion (stars under the label), comment `Textarea` with a character counter, checks input before sending, clears a field's error when it is rated, and resets after a successful submit
   - Dates are formatted on the server, so they use the server's time zone (same as the evaluation date)
+- Definition of Terms (**Dec 1, 2026**) - glossary page at `/terms` (login only, no extra permission)
+  - `src/lib/terms.ts`: `TERMS` (18 terms from the project-overview glossary, the mockup's 10 first, then AniMo, Historical Data, Irrigated, Non-Irrigated, Production Outlook, MAE, RMSE, MAPE), each with a `react-icons/lu` icon
+  - `TermCard` (large green icon, green heading, muted definition on a `green.subtle` card) and `TermsSearch` (`'use client'`, filters by term or definition, "No terms match" when empty); two columns from `md`, stacked on phones
+  - `TermsSearch` imports `TERMS` itself because icon components can't be passed from a server component to a client component
