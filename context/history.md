@@ -147,3 +147,10 @@
   - `src/proxy.ts`: `api/cron` excluded from the `withAuth` matcher; the route checks the secret itself
   - `vercel.json`: `crons` runs the route at `0 3 * * *` (UTC); `.env.example`: `CRON_SECRET=""`
   - `CRON_SECRET` must be set in the Vercel project, and crons only run on production deployments
+- Dataset Import (**Dec 1, 2026**) - import historical production data from a CSV on `/data` (`dataset:Import`); the raw file is kept in a private Cloudflare R2 bucket and linked by the new `dataset_uploads` table (not audited)
+  - `src/lib/r2.ts` (`server-only`): Zod-validated `R2_*` env at load, one `S3Client` (`region: "auto"`, account endpoint), `putObject`, `deleteObject`, `getDownloadUrl` (presigned `GetObject`, 5 min, `attachment` with an RFC 5987 filename)
+  - `src/lib/production-import.ts`: pure parsing (Papa Parse, BOM stripped, blank lines skipped, line numbers kept), header matching (case-insensitive), row validation with `importRowSchema` (spec 08 schema + location columns, `Irrigated`/`Non-Irrigated` labels, `150,000` thousands separators), case-insensitive active-location lookup (ambiguous matches flagged), in-file duplicate keys, and the new/changed/unchanged diff
+  - `importProductionCsv`: checks the file (`.csv`, 2 MB, 255-char name, 20,000 rows); reports up to 50 `{ row, message }` errors and writes nothing; needs `dataset:Update` too when rows change. It uploads to `datasets/<yyyy>/<uuid>.csv`, then writes in `withAuditUser` (60s timeout): `createMany` in chunks of 1,000, a bulk `UPDATE ... FROM (VALUES ...)` per 500 changed rows, and the upload row. The R2 object is deleted if the transaction fails
+  - `getDatasetUploadUrl` (`dataset:Read`); `withAuditUser` gained an optional `{ timeout }`; `next.config.ts` `serverActions.bodySizeLimit: "3mb"`
+  - UI: `ImportCsvDialog` (Chakra `FileUpload` snippet, template link, row error list, counts toast) in the data card header, plus `RecentImportsTable` (last 10, Download button) below the grid; template at `public/templates/production-records.csv`
+  - Bucket is `animo`, private, with no custom domain or `r2.dev` URL, and the token is scoped to it (Object Read & Write)

@@ -3,14 +3,19 @@ import type { Metadata } from "next"
 import NextLink from "next/link"
 import { HistoricalDataForm } from "@/components/data/HistoricalDataForm"
 import { HistoricalProductionChart } from "@/components/data/HistoricalProductionChart"
+import { ImportCsvDialog } from "@/components/data/ImportCsvDialog"
 import type { LocationOption } from "@/components/data/LocationSelect"
 import { ProductionRecordsTable } from "@/components/data/ProductionRecordsTable"
 import { ReadOnlyDataCard } from "@/components/data/ReadOnlyDataCard"
+import { RecentImportsTable } from "@/components/data/RecentImportsTable"
 import { AppShell } from "@/components/layout/AppShell"
 import { can, requirePermission } from "@/lib/guards"
 import { formatLocation } from "@/lib/location"
 import { prisma } from "@/lib/prisma"
+import type { DatasetUploadRow } from "@/types/dataset-import"
 import type { ProductionChartPoint, ProductionRecordRow } from "@/types/production"
+
+const RECENT_IMPORTS_LIMIT = 10
 
 export const metadata: Metadata = {
   title: "Data",
@@ -36,6 +41,26 @@ async function getRecords(locationId: string): Promise<ProductionRecordRow[]> {
     select: { id: true, year: true, irrigation: true, production: true },
   })
   return records.map((record) => ({ ...record, production: record.production.toFixed(2) }))
+}
+
+async function getRecentImports(): Promise<DatasetUploadRow[]> {
+  const uploads = await prisma.datasetUpload.findMany({
+    orderBy: { createdAt: "desc" },
+    take: RECENT_IMPORTS_LIMIT,
+    select: {
+      id: true,
+      fileName: true,
+      createdAt: true,
+      rowCount: true,
+      insertedCount: true,
+      updatedCount: true,
+      uploadedBy: { select: { firstName: true, lastName: true } },
+    },
+  })
+  return uploads.map(({ uploadedBy, ...upload }) => ({
+    ...upload,
+    uploadedBy: `${uploadedBy.firstName} ${uploadedBy.lastName}`,
+  }))
 }
 
 // One row per year, oldest first; a missing series stays null so the chart shows a gap.
@@ -75,8 +100,12 @@ export default async function DataPage({ searchParams }: DataPageProps) {
   const { location } = await searchParams
   const locations = await getLocationOptions()
   const selected = locations.find((option) => option.value === location) ?? locations[0]
-  const records = selected ? await getRecords(selected.value) : []
+  const [records, recentImports] = await Promise.all([
+    selected ? getRecords(selected.value) : Promise.resolve([]),
+    getRecentImports(),
+  ])
   const canCreate = can(user, "dataset:Create")
+  const importButton = can(user, "dataset:Import") ? <ImportCsvDialog /> : null
   // Edit fills the form, so it needs the form (Create) as well as Update.
   const permissions = { canUpdate: canCreate && can(user, "dataset:Update"), canDelete: can(user, "dataset:Delete") }
 
@@ -94,9 +123,17 @@ export default async function DataPage({ searchParams }: DataPageProps) {
               ) : (
                 <>
                   {canCreate ? (
-                    <HistoricalDataForm locations={locations} selectedLocationId={selected.value} />
+                    <HistoricalDataForm
+                      locations={locations}
+                      selectedLocationId={selected.value}
+                      headerAction={importButton}
+                    />
                   ) : (
-                    <ReadOnlyDataCard locations={locations} selectedLocationId={selected.value} />
+                    <ReadOnlyDataCard
+                      locations={locations}
+                      selectedLocationId={selected.value}
+                      headerAction={importButton}
+                    />
                   )}
                   <ProductionRecordsTable locationName={selected.label} records={records} {...permissions} />
                 </>
@@ -104,6 +141,7 @@ export default async function DataPage({ searchParams }: DataPageProps) {
             </Stack>
             {selected && <HistoricalProductionChart locationName={selected.label} data={toChartData(records)} />}
           </Grid>
+          <RecentImportsTable uploads={recentImports} />
         </Stack>
       </Container>
     </AppShell>

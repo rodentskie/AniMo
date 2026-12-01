@@ -7,9 +7,10 @@ import { prisma } from "@/lib/prisma";
 export async function withAuditUser<T>(
   userId: string,
   fn: (tx: Prisma.TransactionClient) => Promise<T>,
+  options?: { timeout?: number },
 ): Promise<T> {
   return prisma.$transaction(async (tx) => {
     await tx.$executeRaw`SELECT set_config('app.user_id', ${userId}, true)`;
     return fn(tx);
-  });
+  }, options);
 }
