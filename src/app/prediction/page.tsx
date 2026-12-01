@@ -1,6 +1,5 @@
 import { Card, Container, Grid, Heading, Stack, Text } from "@chakra-ui/react"
 import type { Metadata } from "next"
-import type { LocationOption } from "@/components/data/LocationSelect"
 import { AppShell } from "@/components/layout/AppShell"
 import { ForecastChart } from "@/components/prediction/ForecastChart"
 import { ForecastTable } from "@/components/prediction/ForecastTable"
@@ -9,10 +8,9 @@ import { PredictionControls } from "@/components/prediction/PredictionControls"
 import { ProductionOutlookCard } from "@/components/prediction/ProductionOutlookCard"
 import { loadSeries, validateSeries, type Series } from "@/lib/arima/series"
 import { can, requirePermission } from "@/lib/guards"
-import { formatLocation } from "@/lib/location"
 import { OUTLOOK_NOTE } from "@/lib/outlook-text"
+import { formatModelLabel, getActiveModel, getLocationOptions } from "@/lib/page-options"
 import { prisma } from "@/lib/prisma"
-import { formatModelOrder, type ModelOrder } from "@/types/model"
 import {
   CHART_ACTUAL_YEARS,
   type ForecastChartPoint,
@@ -28,25 +26,9 @@ interface PredictionPageProps {
   searchParams: Promise<{ [key: string]: string | string[] | undefined }>
 }
 
-async function getLocationOptions(): Promise<LocationOption[]> {
-  const locations = await prisma.location.findMany({
-    where: { isActive: true },
-    orderBy: [{ province: "asc" }, { municipality: "asc" }, { barangay: "asc" }],
-    select: { id: true, province: true, municipality: true, barangay: true },
-  })
-  return locations.map((location) => ({ value: location.id, label: formatLocation(location) }))
-}
-
 async function getActiveModelLabel(): Promise<string | null> {
-  const model = await prisma.arimaModel.findFirst({ where: { isActive: true }, select: { name: true, p: true, d: true, q: true } })
+  const model = await getActiveModel()
   return model ? formatModelLabel(model) : null
-}
-
-// Skip the order when the name already is the order, e.g. "ARIMA(2,1,1)".
-function formatModelLabel(model: ModelOrder & { name: string }): string {
-  const order = formatModelOrder(model)
-  const strip = (value: string) => value.replace(/\s/g, "").toLowerCase()
-  return strip(model.name) === strip(order) ? order : `${model.name} · ${order}`
 }
 
 async function getLatestPrediction(locationId: string, irrigation: Irrigation) {

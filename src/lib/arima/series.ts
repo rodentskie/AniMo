@@ -27,11 +27,11 @@ export async function loadSeries(
   };
 }
 
-export function validateSeries(series: Series): SeriesValidation {
+export function validateSeries(series: Series, minYears = MIN_YEARS): SeriesValidation {
   const { years } = series;
 
-  if (years.length < MIN_YEARS) {
-    return { ok: false, reason: `At least ${MIN_YEARS} years of data are needed` };
+  if (years.length < minYears) {
+    return { ok: false, reason: `At least ${minYears} years of data are needed` };
   }
 
   const present = new Set(years);
