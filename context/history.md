@@ -94,3 +94,12 @@
   - `src/types/model.ts`: Zod schema (name 1–50, `p`/`q` 0–5, `d` 0–2, empty number → "required" instead of 0), `ModelRow`, `formatModelOrder()`
   - Seed upserts `ARIMA(1,1,1)` by name without touching `isActive` on re-seed; a newly created default is only active when no other model is
   - Reuses `ConfirmDeleteDialog` from `components/locations`
+- Prediction Run and Forecast Chart (**Dec 1, 2026**) - run ARIMA and view the forecast on `/prediction`
+  - `/prediction` (`requirePermission("prediction:Read")`): left card with province select, irrigation radio, active model ("Model: ARIMA(2, 1, 1)", or "No active model…"), `validateSeries` reason, and **Run ARIMA** (only with `prediction:Run`; disabled with no model or an invalid series)
+  - Location and irrigation live in `?location=&irrigation=` (`usePredictionParams()` hook); irrigation defaults to Irrigated. The main panel shows the latest saved prediction for that pair; switching only loads it, it never runs ARIMA
+  - `src/actions/prediction.ts`: `runPrediction` (authorize → Zod → active model + active location → `loadSeries`/`validateSeries` → `forecast` horizon 5 → `historicalAvg`/`getOutlook` → one nested `prediction.create` with points, no audit wrapper → `revalidatePath`); a fit error returns "The model could not fit this data. Try another model."
+  - Pass only `{ p, d, q }` to `forecast()`; spreading the Prisma model also sent `id` into the ARIMA options
+  - `src/components/prediction/ForecastChart.tsx`: Recharts `ComposedChart` via `@chakra-ui/charts`; Actual `green.solid`, Forecast `orange.solid` dashed `5 5` starting at the last actual point (no forecast dot there), 95% band as a range `Area` hidden from the legend, last 10 actual years + forecast, y-axis compact MT (`width={72}` so labels don't wrap)
+  - Chakra `Chart.Legend` keeps `legendType="none"` items, so the legend content filters them out
+  - `ForecastTable.tsx`: Year, Forecast (MT), 95% range; `src/types/prediction.ts`: `runPredictionSchema`, `FORECAST_HORIZON = 5`, chart/table types
+  - Each Run click saves a new prediction (no de-duplication)
