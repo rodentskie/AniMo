@@ -128,3 +128,10 @@
   - `src/lib/terms.ts`: `TERMS` (18 terms from the project-overview glossary, the mockup's 10 first, then AniMo, Historical Data, Irrigated, Non-Irrigated, Production Outlook, MAE, RMSE, MAPE), each with a `react-icons/lu` icon
   - `TermCard` (large green icon, green heading, muted definition on a `green.subtle` card) and `TermsSearch` (`'use client'`, filters by term or definition, "No terms match" when empty); two columns from `md`, stacked on phones
   - `TermsSearch` imports `TERMS` itself because icon components can't be passed from a server component to a client component
+- Account Settings (**Dec 1, 2026**) - Account section on `/settings` for every logged-in user
+  - `src/types/account.ts`: `profileSchema` (first/last name trimmed, 1–50) and `changePasswordSchema` (new password 8–72, must match confirm and differ from the current one); `BCRYPT_COST = 12` moved to `src/types/auth.ts` and shared with `prisma/seed.ts`
+  - `src/actions/account.ts`: `updateProfile` (session user → Zod → `withAuditUser` update → `revalidatePath("/", "layout")` so the user menu shows the new name) and `changePassword` (`bcrypt.compare` the current password → "Current password is incorrect" with no write; otherwise hash with cost 12 and increment `tokenVersion` in one `updateMany` through `withAuditUser`, matched on the old hash so a concurrent change fails instead of being overwritten)
+  - `ProfileForm` (first/last name, read-only email) and `ChangePasswordForm`; after a password change the client calls `signOut({ redirect: false })` then `router.replace("/login")`, because `signOut({ callbackUrl })` does a full reload that wipes the "Password changed. Please log in again." toast
+  - `/settings` shows Account (Profile, Change password) first, then an Administration grid of Locations (`location:Read`), ARIMA Models (`model:Read`) and Users (`iam:ReadUsers`), hidden when none are allowed
+  - The Users link points to `/settings/users`, which 404s until spec 18
+  - The existing audit trigger already strips `passwordHash` from `users` rows
