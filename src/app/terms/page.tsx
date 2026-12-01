@@ -1,7 +1,8 @@
-import { Container, Heading } from "@chakra-ui/react"
+import { Container, Heading, Stack, Text } from "@chakra-ui/react"
 import type { Metadata } from "next"
 import { redirect } from "next/navigation"
 import { AppShell } from "@/components/layout/AppShell"
+import { TermsSearch } from "@/components/terms/TermsSearch"
 import { getCurrentUser } from "@/lib/session"
 
 export const metadata: Metadata = {
@@ -15,9 +16,15 @@ export default async function TermsPage() {
   return (
     <AppShell user={user}>
       <Container maxW="7xl" px={{ base: "4", md: "8" }} py={{ base: "8", md: "12" }}>
-        <Heading as="h1" size="2xl">
-          Definition of Terms
-        </Heading>
+        <Stack gap="8">
+          <Stack gap="1">
+            <Heading as="h1" size="2xl">
+              Definition of Terms
+            </Heading>
+            <Text color="fg.muted">Understand the key terms used in AniMo!</Text>
+          </Stack>
+          <TermsSearch />
+        </Stack>
       </Container>
     </AppShell>
   )
