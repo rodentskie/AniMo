@@ -1,5 +1,11 @@
 {
   "git": {
     "deploymentEnabled": false
-  }
+  },
+  "crons": [
+    {
+      "path": "/api/cron/cleanup-login-attempts",
+      "schedule": "0 3 * * *"
+    }
+  ]
 }
