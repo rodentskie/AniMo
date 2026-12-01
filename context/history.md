@@ -109,3 +109,11 @@
   - `/prediction` selects `outlook` and `historicalAvg`, computes the forecast average from the saved points, and shows the cards (two columns from `md`, stacked on phones) plus the muted ARIMA-only note; hidden until a prediction exists
   - `ForecastCard` lost `alignSelf="start"` (it moved to the wrapping `Stack`) so the chart keeps full width
   - The UI shows the saved `outlook`; the percentage uses the rounded saved points, so a value right at ±5% can disagree slightly with the badge
+- Model Evaluation (**Dec 1, 2026**) - Evaluation Metrics on `/evaluation` (`evaluation:Read`)
+  - `src/lib/arima/evaluate.ts`: `evaluateSeries` fits on the first `n − testSize` values, forecasts `testSize` years and computes MAE / RMSE / MAPE with the existing `metrics.ts`; shared by the action and the page
+  - `src/actions/evaluation.ts`: `runEvaluation` (authorize `evaluation:Run` → Zod `{ locationId, irrigation, testSize }` → active model + active location → `validateSeries(series, MIN_YEARS + testSize)` → `evaluateSeries` → plain `modelEvaluation.create`, not audited → `revalidatePath`)
+  - `validateSeries` takes an optional minimum year count (default `MIN_YEARS`, prediction unchanged); `src/types/evaluation.ts`: `TEST_SIZE = 3`, options 3 / 5, `runEvaluationSchema`
+  - `EvaluationControls` (location, irrigation, test-size `NativeSelect`, Run button; test size and Run only with `evaluation:Run`), `MetricCards` (MAE / RMSE compact MT, MAPE 1 decimal, glossary help text), `EvaluationTable` (Year, Actual, Predicted, Error = predicted − actual)
+  - Page shows the latest evaluation for the active model + location + irrigation, the train/test years and date, and recomputes the table on load from the saved years (hidden if that data changed or can't be fitted); the "too short" reason is precomputed per test size
+  - `getLocationOptions`, `formatModelLabel` and `getActiveModel` moved to `src/lib/page-options.ts` and shared with `/prediction`
+  - Sarangani Irrigated data jumps ~22× from 2017 to 2018, so ARIMA(2,1,1) trained to 2018 diverges (`non-stationary AR part`); a data issue, not a code issue
