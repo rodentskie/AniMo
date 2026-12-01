@@ -5,7 +5,7 @@
 ## References
 
 - [JIRA card](https://rodentskie.atlassian.net/browse/CORE-1)
-- [Spec](../context/features/01-setup-prisma.spec.md)
+- [01-setup-prisma.spec.md](../context/features/01-setup-prisma.spec.md)
 
 ## Types of changes
 
