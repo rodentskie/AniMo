@@ -2,8 +2,11 @@ import { Card, Container, Heading, Icon, LinkOverlay, SimpleGrid, Stack, Text } 
 import type { Metadata } from "next"
 import NextLink from "next/link"
 import { redirect } from "next/navigation"
-import { LuChartLine, LuMapPin } from "react-icons/lu"
+import type { IconType } from "react-icons"
+import { LuChartLine, LuMapPin, LuUsers } from "react-icons/lu"
 import { AppShell } from "@/components/layout/AppShell"
+import { ChangePasswordForm } from "@/components/settings/ChangePasswordForm"
+import { ProfileForm } from "@/components/settings/ProfileForm"
 import { can } from "@/lib/guards"
 import { getCurrentUser } from "@/lib/session"
 
@@ -11,53 +14,106 @@ export const metadata: Metadata = {
   title: "Settings",
 }
 
+interface AdminLink {
+  href: string
+  label: string
+  description: string
+  icon: IconType
+  permission: string
+}
+
+const ADMIN_LINKS: AdminLink[] = [
+  {
+    href: "/settings/locations",
+    label: "Locations",
+    description: "Manage the provinces, municipalities and barangays used for production data.",
+    icon: LuMapPin,
+    permission: "location:Read",
+  },
+  {
+    href: "/settings/models",
+    label: "ARIMA Models",
+    description: "Manage ARIMA model configurations and choose the active model for predictions.",
+    icon: LuChartLine,
+    permission: "model:Read",
+  },
+  {
+    href: "/settings/users",
+    label: "Users",
+    description: "Manage user accounts and the roles assigned to them.",
+    icon: LuUsers,
+    permission: "iam:ReadUsers",
+  },
+]
+
 export default async function SettingsPage() {
   const user = await getCurrentUser()
   if (!user) redirect("/login")
 
+  const adminLinks = ADMIN_LINKS.filter((link) => can(user, link.permission))
+
   return (
     <AppShell user={user}>
       <Container maxW="7xl" px={{ base: "4", md: "8" }} py={{ base: "8", md: "12" }}>
-        <Stack gap="6">
+        <Stack gap="8">
           <Heading as="h1" size="2xl">
             Settings
           </Heading>
-          <SimpleGrid columns={{ base: 1, md: 2, lg: 3 }} gap="4">
-            {can(user, "location:Read") && (
-              <Card.Root position="relative" variant="outline" _hover={{ borderColor: "green.solid" }}>
-                <Card.Body gap="2">
-                  <Icon boxSize="6" color="green.fg">
-                    <LuMapPin />
-                  </Icon>
-                  <Card.Title>
-                    <LinkOverlay asChild>
-                      <NextLink href="/settings/locations">Locations</NextLink>
-                    </LinkOverlay>
-                  </Card.Title>
-                  <Text color="fg.muted" fontSize="sm">
-                    Manage the provinces, municipalities and barangays used for production data.
-                  </Text>
-                </Card.Body>
-              </Card.Root>
-            )}
-            {can(user, "model:Read") && (
-              <Card.Root position="relative" variant="outline" _hover={{ borderColor: "green.solid" }}>
-                <Card.Body gap="2">
-                  <Icon boxSize="6" color="green.fg">
-                    <LuChartLine />
-                  </Icon>
-                  <Card.Title>
-                    <LinkOverlay asChild>
-                      <NextLink href="/settings/models">ARIMA Models</NextLink>
-                    </LinkOverlay>
-                  </Card.Title>
-                  <Text color="fg.muted" fontSize="sm">
-                    Manage ARIMA model configurations and choose the active model for predictions.
-                  </Text>
-                </Card.Body>
-              </Card.Root>
-            )}
-          </SimpleGrid>
+
+          <Stack gap="4">
+            <Heading as="h2" size="lg">
+              Account
+            </Heading>
+            <Card.Root variant="outline">
+              <Card.Header>
+                <Card.Title>Profile</Card.Title>
+              </Card.Header>
+              <Card.Body>
+                <ProfileForm firstName={user.firstName} lastName={user.lastName} email={user.email} />
+              </Card.Body>
+            </Card.Root>
+            <Card.Root variant="outline">
+              <Card.Header>
+                <Card.Title>Change password</Card.Title>
+                <Card.Description>You will be logged out of every device after changing it.</Card.Description>
+              </Card.Header>
+              <Card.Body>
+                <ChangePasswordForm />
+              </Card.Body>
+            </Card.Root>
+          </Stack>
+
+          {adminLinks.length > 0 && (
+            <Stack gap="4">
+              <Heading as="h2" size="lg">
+                Administration
+              </Heading>
+              <SimpleGrid columns={{ base: 1, md: 2, lg: 3 }} gap="4">
+                {adminLinks.map((link) => (
+                  <Card.Root
+                    key={link.href}
+                    position="relative"
+                    variant="outline"
+                    _hover={{ borderColor: "green.solid" }}
+                  >
+                    <Card.Body gap="2">
+                      <Icon boxSize="6" color="green.fg">
+                        <link.icon />
+                      </Icon>
+                      <Card.Title>
+                        <LinkOverlay asChild>
+                          <NextLink href={link.href}>{link.label}</NextLink>
+                        </LinkOverlay>
+                      </Card.Title>
+                      <Text color="fg.muted" fontSize="sm">
+                        {link.description}
+                      </Text>
+                    </Card.Body>
+                  </Card.Root>
+                ))}
+              </SimpleGrid>
+            </Stack>
+          )}
         </Stack>
       </Container>
     </AppShell>

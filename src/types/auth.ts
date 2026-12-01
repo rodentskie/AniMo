@@ -1,6 +1,7 @@
 import { z } from "zod";
 
 export const PASSWORD_MAX_LENGTH = 72;
+export const BCRYPT_COST = 12;
 
 export const loginSchema = z.object({
   email: z
