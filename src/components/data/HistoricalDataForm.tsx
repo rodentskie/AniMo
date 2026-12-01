@@ -1,7 +1,7 @@
 "use client"
 
 import { Button, Card, Field, HStack, Input, Stack } from "@chakra-ui/react"
-import { useState, useTransition, type FormEvent } from "react"
+import { useState, useTransition, type FormEvent, type ReactNode } from "react"
 import { z } from "zod"
 import { saveProductionRecord } from "@/actions/production"
 import { IrrigationRadioGroup } from "@/components/data/IrrigationRadioGroup"
@@ -16,9 +16,10 @@ type FieldErrors = Partial<Record<ProductionFieldName, string>>
 interface HistoricalDataFormProps {
   locations: LocationOption[]
   selectedLocationId: string
+  headerAction?: ReactNode
 }
 
-export function HistoricalDataForm({ locations, selectedLocationId }: HistoricalDataFormProps) {
+export function HistoricalDataForm({ locations, selectedLocationId, headerAction }: HistoricalDataFormProps) {
   const selectLocation = useLocationParam()
   const { values, editingId, resetCount, setField, reset } = useProductionFormStore()
   const [fieldErrors, setFieldErrors] = useState<FieldErrors>({})
@@ -59,7 +60,10 @@ export function HistoricalDataForm({ locations, selectedLocationId }: Historical
   return (
     <Card.Root>
       <Card.Header>
-        <Card.Title>Historical Data Input</Card.Title>
+        <HStack justify="space-between" gap="2" wrap="wrap">
+          <Card.Title>Historical Data Input</Card.Title>
+          {headerAction}
+        </HStack>
       </Card.Header>
       <Card.Body>
         <form onSubmit={handleSubmit} noValidate>

@@ -21,9 +21,10 @@ model User {
   createdAt    DateTime  @default(now())
   updatedAt    DateTime  @updatedAt
 
-  roles       UserRole[]
-  predictions Prediction[]
-  feedback    Feedback[]
+  roles          UserRole[]
+  predictions    Prediction[]
+  feedback       Feedback[]
+  datasetUploads DatasetUpload[]
 
   @@map("users")
 }
@@ -240,6 +241,24 @@ model Feedback {
 
   @@index([createdAt])
   @@map("feedback")
+}
+
+// ───────── File Storage ─────────
+model DatasetUpload {
+  id            String   @id @default(cuid())
+  objectKey     String   @unique // R2 key, e.g. "datasets/2026/<cuid>.csv"
+  fileName      String // original name, max 255
+  sizeBytes     Int
+  rowCount      Int
+  insertedCount Int
+  updatedCount  Int
+  uploadedById  String
+  createdAt     DateTime @default(now())
+
+  uploadedBy User @relation(fields: [uploadedById], references: [id], onDelete: Restrict)
+
+  @@index([createdAt])
+  @@map("dataset_uploads")
 }
 
 // ───────── Audit ─────────

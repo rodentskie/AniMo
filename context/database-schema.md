@@ -12,6 +12,7 @@ Table names are lowercase, plural and snake_case. Prisma models keep PascalCase 
 | IAM    | `Role` → `roles`, `UserRole` → `user_roles`, `Policy` → `policies`, `RolePolicy` → `role_policies`, `PolicyStatement` → `policy_statements`                                                         |
 | Domain | `Location` → `locations`, `ProductionRecord` → `production_records`, `ArimaModel` → `arima_models`, `ModelEvaluation` → `model_evaluations`, `Prediction` → `predictions`, `PredictionPoint` → `prediction_points` |
 | Feedback | `Feedback` → `feedback`                                                                                                                                                                           |
+| Files  | `DatasetUpload` → `dataset_uploads` (raw CSV files live in Cloudflare R2)                                                                                                                           |
 | Audit  | `AuditLog` → `audit_logs` (populated by Postgres triggers)                                                                                                                                          |
 
 ```
@@ -23,6 +24,7 @@ predictions ──< prediction_points
 locations ──< model_evaluations >── arima_models
 users  ──< predictions
 users  ──< feedback
+users  ──< dataset_uploads
 ```
 
 ## Authentication
@@ -105,9 +107,10 @@ model User {
   createdAt    DateTime  @default(now())
   updatedAt    DateTime  @updatedAt
 
-  roles       UserRole[]
-  predictions Prediction[]
-  feedback    Feedback[]
+  roles          UserRole[]
+  predictions    Prediction[]
+  feedback       Feedback[]
+  datasetUploads DatasetUpload[]
 
   @@map("users")
 }
@@ -326,6 +329,24 @@ model Feedback {
   @@map("feedback")
 }
 
+// ───────── File Storage ─────────
+model DatasetUpload {
+  id            String   @id @default(cuid())
+  objectKey     String   @unique // R2 key, e.g. "datasets/2026/<uuid>.csv"
+  fileName      String   // original name, max 255
+  sizeBytes     Int
+  rowCount      Int
+  insertedCount Int
+  updatedCount  Int
+  uploadedById  String
+  createdAt     DateTime @default(now())
+
+  uploadedBy User @relation(fields: [uploadedById], references: [id], onDelete: Restrict)
+
+  @@index([createdAt])
+  @@map("dataset_uploads")
+}
+
 // ───────── Audit ─────────
 enum AuditAction {
   INSERT
@@ -361,8 +382,16 @@ model AuditLog {
 
 - Implemented with Postgres triggers that write to `audit_logs` on `INSERT` / `UPDATE` / `DELETE`. `tableName` stores the database table name (e.g. `users`), not the Prisma model name.
 - **Audited tables:** `users`, `user_roles`, `roles`, `role_policies`, `policies`, `policy_statements`, `locations`, `production_records`, `arima_models`.
-- **Not audited:** `predictions` and `prediction_points` (never edited; already have `createdById`), `model_evaluations` (derived data), `feedback` (never edited; already has `userId`), `login_attempts` (already a log), `audit_logs`.
+- **Not audited:** `predictions` and `prediction_points` (never edited; already have `createdById`), `model_evaluations` (derived data), `feedback` (never edited; already has `userId`), `dataset_uploads` (never edited; already has `uploadedById`; the `production_records` rows an import writes are still audited), `login_attempts` (already a log), `audit_logs`.
 - The trigger removes `passwordHash` from `users` rows before storing `oldData` / `newData`.
 - **Who made the change:** application writes run inside `prisma.$transaction` that first runs `SELECT set_config('app.user_id', <userId>, true)`. The trigger reads `current_setting('app.user_id', true)` into `changedById`. Writes without it (seed, manual SQL) store `null`.
 - Join tables (`user_roles`, `role_policies`) have no `id`, so `recordId` is the composite key joined with `:` (e.g. `<userId>:<roleId>`).
 - The trigger function and triggers are added as raw SQL in a migration created with `prisma migrate dev --create-only` and then edited, so we never use `db push`.
+
+## File Storage (R2)
+
+- Imported CSV files are kept in a **private Cloudflare R2 bucket** (`R2_BUCKET`) as a record of what was imported. The parsed rows live in `production_records`; ARIMA and the charts never read from R2.
+- Object keys are `datasets/<yyyy>/<uuid>.csv`; `dataset_uploads.objectKey` links each import to its object.
+- Access goes through `src/lib/r2.ts` (`server-only`) using the S3 API (`@aws-sdk/client-s3`, `region: "auto"`, `https://<R2_ACCOUNT_ID>.r2.cloudflarestorage.com`). The API token is scoped to the bucket with Object Read & Write.
+- No public access, `r2.dev` URL or custom domain. Downloads use a presigned `GetObject` URL that expires after 5 minutes, issued only after a `dataset:Read` check.
+- The file is uploaded before the database transaction; if the transaction fails, the object is deleted (best effort).
