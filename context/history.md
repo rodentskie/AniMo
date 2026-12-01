@@ -79,3 +79,9 @@
   - `src/types/production.ts`: `ProductionChartPoint`
   - Recharts 3 needs `responsive` on `LineChart` to fill `Chart.Root`, otherwise nothing renders; don't set `stroke` on axes (it also strokes tick text and washes out labels)
   - Added `@chakra-ui/charts` and `recharts` dependencies
+- ARIMA Forecast Service (**Dec 1, 2026**) - server-side ARIMA code for Prediction (spec 12) and Evaluation (spec 14), no UI
+  - Added `arima@0.2.8` (WebAssembly build of `ctsa`) and listed it in `serverExternalPackages`
+  - `src/lib/arima/series.ts`: `loadSeries(locationId, irrigation)` → `{ years, values }` ordered by year; `validateSeries` needs `MIN_YEARS = 10` and lists missing years ("Missing data for 2015, 2020")
+  - `src/lib/arima/forecast.ts`: `forecast(values, lastYear, order, horizon)` → points with 95% CI (`pred ± 1.96·√variance`, lower clamped at 0); throws "ARIMA(p,d,q) failed to fit this series" on non-finite output; frees the WASM model with `destroy()`
+  - `src/lib/arima/metrics.ts`: `mae`, `rmse`, `mape` (skips actual = 0, returns %); `src/lib/arima/outlook.ts`: `getOutlook` with `OUTLOOK_THRESHOLD = 0.05`
+  - `arima` itself rejects series too short for the order ("Series too short… Minimum length … is 11"); a perfectly linear series gives a zero-width CI
