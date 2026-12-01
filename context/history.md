@@ -103,3 +103,9 @@
   - Chakra `Chart.Legend` keeps `legendType="none"` items, so the legend content filters them out
   - `ForecastTable.tsx`: Year, Forecast (MT), 95% range; `src/types/prediction.ts`: `runPredictionSchema`, `FORECAST_HORIZON = 5`, chart/table types
   - Each Run click saves a new prediction (no de-duplication)
+- Production Outlook and Planting Decision Support (**Dec 1, 2026**) - two cards under the forecast on `/prediction`
+  - `src/lib/outlook-text.ts`: `OUTLOOK_TEXT` map (`HIGH` → "Favorable"/green, `MODERATE` → "Moderate"/yellow, `LOW` → "Low"/red, with outlook text and planting recommendation), `OUTLOOK_NOTE`, `percentVsHistorical` / `formatPercentVsHistorical` ("+8.2% vs. historical average", `null` when the historical average is 0)
+  - `ProductionOutlookCard.tsx` (leaf icon, solid badge, outlook text, percentage, forecast vs. historical average in MT) and `PlantingDecisionCard.tsx` (check icon, recommendation); the card's `colorPalette` drives icon, badge and percentage colors
+  - `/prediction` selects `outlook` and `historicalAvg`, computes the forecast average from the saved points, and shows the cards (two columns from `md`, stacked on phones) plus the muted ARIMA-only note; hidden until a prediction exists
+  - `ForecastCard` lost `alignSelf="start"` (it moved to the wrapping `Stack`) so the chart keeps full width
+  - The UI shows the saved `outlook`; the percentage uses the rounded saved points, so a value right at ±5% can disagree slightly with the badge
