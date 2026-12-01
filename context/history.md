@@ -62,3 +62,14 @@
   - `src/types/location.ts`: Zod schema (province 1–100, municipality / barangay max 100, empty → `null`), `LocationRow`, `ActionResult<T>`; `src/lib/location.ts`: `formatLocation()` → "Barangay, Municipality, Province"
   - Chakra `Dialog` for add / edit, and an `alertdialog` delete confirmation that enables the Delete button only after typing "delete"
   - Settings card renders the icon as a child of `Icon` (passing `as={LuMapPin}` from a server component fails at runtime)
+- Historical Data Input (**Dec 1, 2026**) - save, edit and delete yearly rice production on `/data`
+  - `/data` (`requirePermission("dataset:Read")`): Historical Data Input form (Select Province, Year, Irrigation Status, Rice Production MT, Save Data) and a Records table for the selected province, newest year first
+  - Selected province lives in `?location=`, so the server component loads its records; defaults to the first active location
+  - Form shown with `dataset:Create`; otherwise a read-only card with only the province picker; no locations → "Add a location first" (link to `/settings/locations` with `location:Create`)
+  - `src/actions/production.ts`: `saveProductionRecord` (authorize → Zod → active-location check → also needs `dataset:Update` when the record exists → upsert on `(locationId, irrigation, year)` in `withAuditUser`; toast "Saved" / "Updated") and `deleteProductionRecord` (`dataset:Delete`)
+  - `src/types/production.ts`: composable `yearSchema` (1900 to current year), `irrigationSchema`, `productionSchema` (≥ 0, max 2 decimals, < 10¹²); empty inputs report "required" instead of coercing to 0; reused by spec 20
+  - `production` is written with `toFixed(2)` and sent to client components as a string
+  - Edit fills the form through a `zustand` store (`src/stores/production-form.ts`); Edit only shows with both `dataset:Create` and `dataset:Update`
+  - Chakra `RadioGroup` keeps its internal selection when the controlled value is cleared, so the form remounts it on reset (`resetCount` key)
+  - `ConfirmDeleteDialog` takes an optional `title`; `useLocationParam()` hook updates `?location=`
+  - Added `zustand` dependency
