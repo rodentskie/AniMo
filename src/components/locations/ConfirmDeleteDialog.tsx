@@ -7,12 +7,19 @@ const CONFIRM_WORD = "delete"
 
 interface ConfirmDeleteDialogProps {
   name: string
+  title?: string
   trigger: ReactNode
   isPending: boolean
   onConfirm: () => Promise<boolean>
 }
 
-export function ConfirmDeleteDialog({ name, trigger, isPending, onConfirm }: ConfirmDeleteDialogProps) {
+export function ConfirmDeleteDialog({
+  name,
+  title = "Delete location",
+  trigger,
+  isPending,
+  onConfirm,
+}: ConfirmDeleteDialogProps) {
   const [open, setOpen] = useState(false)
   const [confirmText, setConfirmText] = useState("")
   const isConfirmed = confirmText.trim().toLowerCase() === CONFIRM_WORD
@@ -39,7 +46,7 @@ export function ConfirmDeleteDialog({ name, trigger, isPending, onConfirm }: Con
           <Dialog.Content asChild>
             <form onSubmit={handleSubmit} noValidate>
               <Dialog.Header>
-                <Dialog.Title>Delete location</Dialog.Title>
+                <Dialog.Title>{title}</Dialog.Title>
               </Dialog.Header>
               <Dialog.Body>
                 <Stack gap="4">
