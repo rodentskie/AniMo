@@ -3,6 +3,7 @@ import type { Metadata } from "next"
 import { EvaluationControls } from "@/components/evaluation/EvaluationControls"
 import { EvaluationTable } from "@/components/evaluation/EvaluationTable"
 import { MetricCards } from "@/components/evaluation/MetricCards"
+import { UserFeedbackSection } from "@/components/feedback/UserFeedbackSection"
 import { AppShell } from "@/components/layout/AppShell"
 import { evaluateSeries } from "@/lib/arima/evaluate"
 import { loadSeries, MIN_YEARS, validateSeries, type Series } from "@/lib/arima/series"
@@ -152,6 +153,11 @@ export default async function EvaluationPage({ searchParams }: EvaluationPagePro
               )}
             </Grid>
           )}
+          <UserFeedbackSection
+            userId={user.id}
+            canRead={can(user, "feedback:Read")}
+            canSubmit={can(user, "feedback:Submit")}
+          />
         </Stack>
       </Container>
     </AppShell>

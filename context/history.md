@@ -117,3 +117,10 @@
   - Page shows the latest evaluation for the active model + location + irrigation, the train/test years and date, and recomputes the table on load from the saved years (hidden if that data changed or can't be fitted); the "too short" reason is precomputed per test size
   - `getLocationOptions`, `formatModelLabel` and `getActiveModel` moved to `src/lib/page-options.ts` and shared with `/prediction`
   - Sarangani Irrigated data jumps ~22× from 2017 to 2018, so ARIMA(2,1,1) trained to 2018 diverges (`non-stationary AR part`); a data issue, not a code issue
+- User Feedback (**Dec 1, 2026**) - User Feedback section on `/evaluation`
+  - `src/types/feedback.ts`: `FEEDBACK_CRITERIA` (Usability, Clarity, Functionality, Practical Usefulness) and `feedbackSchema` (each rating an integer 1–5, comment trimmed, optional, max 500, blank → `undefined`)
+  - `src/actions/feedback.ts`: `submitFeedback` (authorize `feedback:Submit` → Zod → plain `feedback.create` with `userId` from the session, not audited → `revalidatePath`); toast "Thanks for your feedback!"
+  - `UserFeedbackSection` (async server component): `feedback.aggregate` averages only with `feedback:Read`, the user's last submission date only with `feedback:Submit`, hidden with neither; shown even when no locations exist
+  - `FeedbackAverages`: green `Progress` bar out of 5 and "4.7 / 5" per criterion, "Based on N responses", or "No feedback yet."
+  - `FeedbackForm`: a `RatingGroup` per criterion (stars under the label), comment `Textarea` with a character counter, checks input before sending, clears a field's error when it is rated, and resets after a successful submit
+  - Dates are formatted on the server, so they use the server's time zone (same as the evaluation date)
