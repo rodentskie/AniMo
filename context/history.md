@@ -73,3 +73,9 @@
   - Chakra `RadioGroup` keeps its internal selection when the controlled value is cleared, so the form remounts it on reset (`resetCount` key)
   - `ConfirmDeleteDialog` takes an optional `title`; `useLocationParam()` hook updates `?location=`
   - Added `zustand` dependency
+- Historical Production Chart (**Dec 1, 2026**) - line chart of yearly rice production on `/data`
+  - `src/components/data/HistoricalProductionChart.tsx` (`'use client'`): `@chakra-ui/charts` + Recharts `LineChart` in the right column; Irrigated `green.solid`, Non-Irrigated `orange.solid`, dots, legend, compact y-axis (`1M`), tooltip with full value + "MT", `border.muted` grid, `connectNulls={false}` for gaps, empty state "No production data yet for this location."
+  - `/data` builds chart rows from the records it already loads (`toChartData`: one row per year, oldest first, `null` for a missing series), so no second query; chart follows `?location=` and refreshes after save via `revalidatePath`
+  - `src/types/production.ts`: `ProductionChartPoint`
+  - Recharts 3 needs `responsive` on `LineChart` to fill `Chart.Root`, otherwise nothing renders; don't set `stroke` on axes (it also strokes tick text and washes out labels)
+  - Added `@chakra-ui/charts` and `recharts` dependencies

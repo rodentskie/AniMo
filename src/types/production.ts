@@ -66,6 +66,12 @@ export interface ProductionRecordRow {
   production: string; // Decimal serialised for client components
 }
 
+export interface ProductionChartPoint {
+  year: number;
+  irrigated: number | null;
+  nonIrrigated: number | null;
+}
+
 export interface SaveProductionResult {
   id: string;
   status: "created" | "updated";
