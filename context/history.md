@@ -142,3 +142,8 @@
   - Safety rules: can't deactivate yourself or remove your own Admin role; the last active Admin can't be deactivated or lose the role. Checks lock the Admin `roles` row (`FOR UPDATE`) so concurrent changes can't both pass
   - `UsersTable` (role badges, "(you)", last login in Asia/Manila), `UserFormDialog` (add/edit, role checkboxes, email read-only on edit), `ResetPasswordDialog`, `UserRowActions` (no Deactivate button on your own row)
   - Anyone with `iam:ManageUsers` can grant any role, including Admin; only Admins have it today
+- Login Attempts Cleanup (**Dec 1, 2026**) - daily Vercel Cron that deletes `login_attempts` rows older than 30 days
+  - `src/app/api/cron/cleanup-login-attempts/route.ts`: `GET` checks `Authorization: Bearer ${CRON_SECRET}` (401 when missing, wrong, or `CRON_SECRET` unset), then `loginAttempt.deleteMany` with `createdAt < now − RETENTION_DAYS (30)` and returns `{ deleted }`
+  - `src/proxy.ts`: `api/cron` excluded from the `withAuth` matcher; the route checks the secret itself
+  - `vercel.json`: `crons` runs the route at `0 3 * * *` (UTC); `.env.example`: `CRON_SECRET=""`
+  - `CRON_SECRET` must be set in the Vercel project, and crons only run on production deployments
