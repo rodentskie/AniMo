@@ -2,10 +2,12 @@ import { redirect } from "next/navigation"
 import { Hero } from "@/components/home/Hero"
 import { ModuleGrid } from "@/components/home/ModuleGrid"
 import { PipelineStages } from "@/components/home/PipelineStages"
+import { StudyLocations } from "@/components/home/StudyLocations"
 import { TourBanner } from "@/components/home/TourBanner"
 import { AppShell } from "@/components/layout/AppShell"
 import { can } from "@/lib/guards"
 import { formatLocation } from "@/lib/location"
+import { getLocationSummaries } from "@/lib/location-summary"
 import { prisma } from "@/lib/prisma"
 import { getCurrentUser } from "@/lib/session"
 
@@ -23,14 +25,20 @@ export default async function Home() {
   const user = await getCurrentUser()
   if (!user) redirect("/login")
 
-  const locations = await getActiveLocationNames()
+  const canReadDataset = can(user, "dataset:Read")
+  const canEstimate = can(user, "prediction:Read")
+  const [locations, summaries] = await Promise.all([
+    getActiveLocationNames(),
+    canReadDataset ? getLocationSummaries() : null,
+  ])
 
   return (
     <AppShell user={user}>
       <Hero locations={locations} />
       <TourBanner />
       <ModuleGrid user={user} />
-      <PipelineStages canEstimate={can(user, "prediction:Read")} />
+      {summaries && <StudyLocations locations={summaries} canEstimate={canEstimate} />}
+      <PipelineStages canEstimate={canEstimate} />
     </AppShell>
   )
 }
