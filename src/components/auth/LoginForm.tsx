@@ -75,7 +75,7 @@ export function LoginForm() {
           <Field.ErrorText>{fieldErrors.password}</Field.ErrorText>
         </Field.Root>
 
-        <Button type="submit" colorPalette="green" loading={isPending} loadingText="Signing in">
+        <Button type="submit" colorPalette="brand" loading={isPending} loadingText="Signing in">
           Sign in
         </Button>
       </form>

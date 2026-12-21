@@ -53,8 +53,8 @@ export function Navbar({ user }: NavbarProps) {
               borderColor="transparent"
               _hover={{ color: "fg", textDecoration: "none" }}
               _currentPage={{
-                color: { base: "green.700", _dark: "green.300" },
-                borderColor: { base: "green.700", _dark: "green.300" },
+                color: "brand.fg",
+                borderColor: "brand.fg",
               }}
             >
               <NextLink href={item.href} aria-current={currentPage(item.href)}>
@@ -81,7 +81,7 @@ export function Navbar({ user }: NavbarProps) {
                       key={item.href}
                       value={item.href}
                       asChild
-                      _currentPage={{ color: { base: "green.700", _dark: "green.300" }, fontWeight: "semibold" }}
+                      _currentPage={{ color: "brand.fg", fontWeight: "semibold" }}
                     >
                       <NextLink href={item.href} aria-current={currentPage(item.href)}>
                         <item.icon />

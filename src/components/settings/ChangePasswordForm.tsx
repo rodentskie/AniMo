@@ -74,7 +74,7 @@ export function ChangePasswordForm() {
           </Field.Root>
         ))}
         <HStack justify="flex-end">
-          <Button type="submit" colorPalette="green" loading={isPending} loadingText="Changing">
+          <Button type="submit" colorPalette="brand" loading={isPending} loadingText="Changing">
             Change password
           </Button>
         </HStack>

@@ -7,12 +7,12 @@ interface TermCardProps {
 
 export function TermCard({ term }: TermCardProps) {
   return (
-    <Card.Root minW="0" bg="green.subtle" borderColor="green.muted">
+    <Card.Root minW="0" bg="brand.subtle" borderColor="brand.muted">
       <Card.Body>
         <HStack gap="5" align="center">
-          <Icon as={term.icon} boxSize={{ base: "12", md: "16" }} color="green.fg" flexShrink="0" aria-hidden />
+          <Icon as={term.icon} boxSize={{ base: "12", md: "16" }} color="brand.fg" flexShrink="0" aria-hidden />
           <Stack gap="1" minW="0">
-            <Heading as="h2" size="lg" color="green.fg">
+            <Heading as="h2" size="lg" color="brand.fg">
               {term.term}
             </Heading>
             <Text color="fg.muted">{term.definition}</Text>

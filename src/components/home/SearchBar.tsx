@@ -25,7 +25,7 @@ export function SearchBar() {
         startElement={<LuSearch />}
         endElementProps={{ pointerEvents: "auto" }}
         endElement={
-          <IconButton type="submit" aria-label="Go" size="xs" rounded="full" colorPalette="green">
+          <IconButton type="submit" aria-label="Go" size="xs" rounded="full" colorPalette="brand">
             <LuArrowRight />
           </IconButton>
         }

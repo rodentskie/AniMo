@@ -33,7 +33,7 @@ export function ForecastChart({ data }: ForecastChartProps) {
   const chart = useChart({
     data,
     series: [
-      { name: "actual", label: "Actual", color: "green.solid" },
+      { name: "actual", label: "Actual", color: "brand.solid" },
       { name: "forecast", label: "Forecast", color: "orange.solid", strokeDasharray: "5 5" },
     ],
   })

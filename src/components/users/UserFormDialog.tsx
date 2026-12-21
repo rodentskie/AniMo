@@ -86,7 +86,7 @@ export function UserFormDialog({ roles, user, trigger }: UserFormDialogProps) {
     >
       <Dialog.Trigger asChild>
         {trigger ?? (
-          <Button colorPalette="green">
+          <Button colorPalette="brand">
             <LuPlus />
             Add user
           </Button>
@@ -155,7 +155,7 @@ export function UserFormDialog({ roles, user, trigger }: UserFormDialogProps) {
                           name="roleIds"
                           value={role.id}
                           defaultChecked={assignedRoleIds.has(role.id)}
-                          colorPalette="green"
+                          colorPalette="brand"
                         >
                           <Checkbox.HiddenInput />
                           <Checkbox.Control />
@@ -176,7 +176,7 @@ export function UserFormDialog({ roles, user, trigger }: UserFormDialogProps) {
                     Cancel
                   </Button>
                 </Dialog.ActionTrigger>
-                <Button type="submit" colorPalette="green" loading={isPending} loadingText="Saving">
+                <Button type="submit" colorPalette="brand" loading={isPending} loadingText="Saving">
                   Save
                 </Button>
               </Dialog.Footer>

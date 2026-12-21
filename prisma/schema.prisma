@@ -261,6 +261,29 @@ model DatasetUpload {
   @@map("dataset_uploads")
 }
 
+// ───────── Settings ─────────
+enum ThemePreset {
+  FOREST_GOLD
+  CLASSIC
+}
+
+enum ColorModeDefault {
+  LIGHT
+  DARK
+  SYSTEM
+}
+
+model AppSetting {
+  id                  Int              @id @default(1) // singleton row
+  themePreset         ThemePreset      @default(FOREST_GOLD)
+  defaultColorMode    ColorModeDefault @default(LIGHT)
+  organizationName    String? // shown in Privacy Policy / Terms of Use, max 150
+  privacyContactEmail String? // shown in Privacy Policy / Terms of Use
+  updatedAt           DateTime         @updatedAt
+
+  @@map("app_settings")
+}
+
 // ───────── Audit ─────────
 enum AuditAction {
   INSERT

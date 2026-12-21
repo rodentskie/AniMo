@@ -17,7 +17,7 @@ export default function Forbidden() {
           Your account doesn&apos;t have permission to view this. If you think this is a mistake, ask an administrator
           to update your role.
         </Text>
-        <Button asChild colorPalette="green">
+        <Button asChild colorPalette="brand">
           <NextLink href="/">Back to home</NextLink>
         </Button>
       </Stack>

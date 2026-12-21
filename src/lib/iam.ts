@@ -5,6 +5,9 @@ export type { Statement } from "@/types/iam";
 
 const ARN_PREFIX = "animo";
 
+// Resource `app`: application-wide settings (Settings → Appearance). Admin-only, through `*`.
+export const APP_MANAGE_SETTINGS = "app:ManageSettings";
+
 function escapeRegex(value: string): string {
   return value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 }

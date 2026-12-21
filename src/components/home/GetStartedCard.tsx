@@ -29,7 +29,7 @@ export function GetStartedCard() {
           </Text>
         </Text>
       </HStack>
-      <Button asChild colorPalette="green" rounded="full" flexShrink="0">
+      <Button asChild colorPalette="brand" rounded="full" flexShrink="0">
         <NextLink href="/data">
           Get Started <LuArrowRight />
         </NextLink>

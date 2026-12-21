@@ -59,7 +59,7 @@ export function ModelFormDialog({ model, trigger }: ModelFormDialogProps) {
     >
       <Dialog.Trigger asChild>
         {trigger ?? (
-          <Button colorPalette="green">
+          <Button colorPalette="brand">
             <LuPlus />
             Add model
           </Button>
@@ -112,7 +112,7 @@ export function ModelFormDialog({ model, trigger }: ModelFormDialogProps) {
                     Cancel
                   </Button>
                 </Dialog.ActionTrigger>
-                <Button type="submit" colorPalette="green" loading={isPending} loadingText="Saving">
+                <Button type="submit" colorPalette="brand" loading={isPending} loadingText="Saving">
                   Save
                 </Button>
               </Dialog.Footer>

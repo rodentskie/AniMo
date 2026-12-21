@@ -68,7 +68,7 @@ export function ResetPasswordDialog({ name, trigger, isPending, onConfirm }: Res
                     Cancel
                   </Button>
                 </Dialog.ActionTrigger>
-                <Button type="submit" colorPalette="green" loading={isPending} loadingText="Saving">
+                <Button type="submit" colorPalette="brand" loading={isPending} loadingText="Saving">
                   Reset password
                 </Button>
               </Dialog.Footer>

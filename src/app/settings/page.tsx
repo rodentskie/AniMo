@@ -3,11 +3,12 @@ import type { Metadata } from "next"
 import NextLink from "next/link"
 import { redirect } from "next/navigation"
 import type { IconType } from "react-icons"
-import { LuChartLine, LuMapPin, LuUsers } from "react-icons/lu"
+import { LuChartLine, LuMapPin, LuPalette, LuUsers } from "react-icons/lu"
 import { AppShell } from "@/components/layout/AppShell"
 import { ChangePasswordForm } from "@/components/settings/ChangePasswordForm"
 import { ProfileForm } from "@/components/settings/ProfileForm"
 import { can } from "@/lib/guards"
+import { APP_MANAGE_SETTINGS } from "@/lib/iam"
 import { getCurrentUser } from "@/lib/session"
 
 export const metadata: Metadata = {
@@ -43,6 +44,13 @@ const ADMIN_LINKS: AdminLink[] = [
     description: "Manage user accounts and the roles assigned to them.",
     icon: LuUsers,
     permission: "iam:ReadUsers",
+  },
+  {
+    href: "/settings/appearance",
+    label: "Appearance",
+    description: "Choose the theme, the default color mode and the organization details shown on legal pages.",
+    icon: LuPalette,
+    permission: APP_MANAGE_SETTINGS,
   },
 ]
 
@@ -94,10 +102,10 @@ export default async function SettingsPage() {
                     key={link.href}
                     position="relative"
                     variant="outline"
-                    _hover={{ borderColor: "green.solid" }}
+                    _hover={{ borderColor: "brand.solid" }}
                   >
                     <Card.Body gap="2">
-                      <Icon boxSize="6" color="green.fg">
+                      <Icon boxSize="6" color="brand.fg">
                         <link.icon />
                       </Icon>
                       <Card.Title>

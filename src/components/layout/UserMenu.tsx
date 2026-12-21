@@ -20,7 +20,7 @@ export function UserMenu({ user }: UserMenuProps) {
     <Menu.Root positioning={{ placement: "bottom-end" }}>
       <Menu.Trigger asChild>
         <IconButton aria-label="Open user menu" variant="ghost" size="sm" rounded="full">
-          <Avatar.Root size="xs" colorPalette="green">
+          <Avatar.Root size="xs" colorPalette="brand">
             <Avatar.Fallback name={user.fullName} />
           </Avatar.Root>
         </IconButton>
