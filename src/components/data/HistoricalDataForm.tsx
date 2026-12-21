@@ -117,7 +117,7 @@ export function HistoricalDataForm({ locations, selectedLocationId, headerAction
               <Field.ErrorText>{fieldErrors.production}</Field.ErrorText>
             </Field.Root>
             <HStack gap="2">
-              <Button type="submit" colorPalette="green" flex="1" loading={isPending} loadingText="Saving">
+              <Button type="submit" colorPalette="brand" flex="1" loading={isPending} loadingText="Saving">
                 Save Data
               </Button>
               {editingId && (

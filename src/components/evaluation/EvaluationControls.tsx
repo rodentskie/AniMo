@@ -83,7 +83,7 @@ export function EvaluationControls({
           )}
           {canRun && (
             <Button
-              colorPalette="green"
+              colorPalette="brand"
               onClick={handleRun}
               loading={isPending}
               loadingText="Evaluating…"

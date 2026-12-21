@@ -13,6 +13,7 @@ Table names are lowercase, plural and snake_case. Prisma models keep PascalCase 
 | Domain | `Location` → `locations`, `ProductionRecord` → `production_records`, `ArimaModel` → `arima_models`, `ModelEvaluation` → `model_evaluations`, `Prediction` → `predictions`, `PredictionPoint` → `prediction_points` |
 | Feedback | `Feedback` → `feedback`                                                                                                                                                                           |
 | Files  | `DatasetUpload` → `dataset_uploads` (raw CSV files live in Cloudflare R2)                                                                                                                           |
+| Settings | `AppSetting` → `app_settings` (singleton row: theme preset, default color mode, organization details)                                                                                           |
 | Audit  | `AuditLog` → `audit_logs` (populated by Postgres triggers)                                                                                                                                          |
 
 ```
@@ -67,6 +68,7 @@ users  ──< dataset_uploads
 | `dashboard`  | Charts and trends                                  | `Read`                                                      |
 | `iam`        | Users, roles, policies                             | `ReadUsers`, `ManageUsers`, `ManageRoles`, `ManagePolicies` |
 | `audit`      | Audit log                                          | `Read`                                                      |
+| `app`        | Application settings (Settings → Appearance)       | `ManageSettings`                                            |
 
 ### Seeded roles and policies (`isSystem = true`)
 
@@ -79,6 +81,7 @@ users  ──< dataset_uploads
 - Predictions and feedback are visible to every logged-in user. Only Admin can delete them.
 - Because resources are named per location (`animo:location/<id>`), a policy could later restrict a user to specific locations. For now every policy uses `*`.
 - System roles and policies cannot be deleted.
+- `app:ManageSettings` is held only by Admin (through `*`). **Reading** the app settings needs no permission: every signed-in page uses them to render.
 
 ## ARIMA (`arima` npm package)
 
@@ -347,6 +350,29 @@ model DatasetUpload {
   @@map("dataset_uploads")
 }
 
+// ───────── Settings ─────────
+enum ThemePreset {
+  FOREST_GOLD
+  CLASSIC
+}
+
+enum ColorModeDefault {
+  LIGHT
+  DARK
+  SYSTEM
+}
+
+model AppSetting {
+  id                  Int              @id @default(1) // singleton row
+  themePreset         ThemePreset      @default(FOREST_GOLD)
+  defaultColorMode    ColorModeDefault @default(LIGHT)
+  organizationName    String?          // shown in Privacy Policy / Terms of Use, max 150
+  privacyContactEmail String?          // shown in Privacy Policy / Terms of Use
+  updatedAt           DateTime         @updatedAt
+
+  @@map("app_settings")
+}
+
 // ───────── Audit ─────────
 enum AuditAction {
   INSERT
@@ -373,7 +399,8 @@ model AuditLog {
 ### Conventions
 
 - Tables: lowercase, plural, snake_case via `@@map` (columns keep their camelCase field names). `feedback` is uncountable, so it stays singular.
-- IDs: `cuid()` strings (except `AuditLog` and `LoginAttempt`, which use an auto-increment `BigInt`).
+- IDs: `cuid()` strings (except `AuditLog` and `LoginAttempt`, which use an auto-increment `BigInt`, and the `AppSetting` singleton, whose `id` is always `1`).
+- `app_settings` has exactly one row, inserted by its migration and upserted by the seed (which never overwrites saved values). `getAppSettings()` falls back to the defaults (Forest & Gold, light mode) if it is missing.
 - Measurements use `Decimal`; model metrics use `Float`; ratings use `Int` (1–5, validated with Zod).
 - `Location`, `ArimaModel` and `User` are deactivated with `isActive`, not deleted, when they have history (`onDelete: Restrict`).
 - Feedback averages on the Evaluation screen are computed with `prisma.feedback.aggregate({ _avg })`, not stored.
@@ -381,7 +408,7 @@ model AuditLog {
 ## Audit Log
 
 - Implemented with Postgres triggers that write to `audit_logs` on `INSERT` / `UPDATE` / `DELETE`. `tableName` stores the database table name (e.g. `users`), not the Prisma model name.
-- **Audited tables:** `users`, `user_roles`, `roles`, `role_policies`, `policies`, `policy_statements`, `locations`, `production_records`, `arima_models`.
+- **Audited tables:** `users`, `user_roles`, `roles`, `role_policies`, `policies`, `policy_statements`, `locations`, `production_records`, `arima_models`, `app_settings`.
 - **Not audited:** `predictions` and `prediction_points` (never edited; already have `createdById`), `model_evaluations` (derived data), `feedback` (never edited; already has `userId`), `dataset_uploads` (never edited; already has `uploadedById`; the `production_records` rows an import writes are still audited), `login_attempts` (already a log), `audit_logs`.
 - The trigger removes `passwordHash` from `users` rows before storing `oldData` / `newData`.
 - **Who made the change:** application writes run inside `prisma.$transaction` that first runs `SELECT set_config('app.user_id', <userId>, true)`. The trigger reads `current_setting('app.user_id', true)` into `changedById`. Writes without it (seed, manual SQL) store `null`.

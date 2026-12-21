@@ -69,7 +69,7 @@ export function ProfileForm({ firstName, lastName, email }: ProfileFormProps) {
           <Field.HelperText>Contact an administrator to change your email.</Field.HelperText>
         </Field.Root>
         <HStack justify="flex-end">
-          <Button type="submit" colorPalette="green" loading={isPending} loadingText="Saving">
+          <Button type="submit" colorPalette="brand" loading={isPending} loadingText="Saving">
             Save name
           </Button>
         </HStack>

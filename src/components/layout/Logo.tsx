@@ -19,7 +19,7 @@ export function Logo({ size = "sm" }: LogoProps) {
         fontWeight="extrabold"
         letterSpacing="tight"
         fontSize={isLarge ? { base: "5xl", md: "6xl" } : "xl"}
-        color={{ base: "green.800", _dark: "green.200" }}
+        color={"brand.fg"}
       >
         AniMo
       </Text>

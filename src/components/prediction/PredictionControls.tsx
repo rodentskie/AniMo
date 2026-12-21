@@ -76,7 +76,7 @@ export function PredictionControls({
           )}
           {canRun && (
             <Button
-              colorPalette="green"
+              colorPalette="brand"
               onClick={handleRun}
               loading={isPending}
               loadingText="Running…"

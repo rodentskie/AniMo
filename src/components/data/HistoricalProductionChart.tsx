@@ -21,7 +21,7 @@ export function HistoricalProductionChart({ locationName, data }: HistoricalProd
   const chart = useChart({
     data,
     series: [
-      { name: "irrigated", label: IRRIGATION_LABELS.IRRIGATED, color: "green.solid" },
+      { name: "irrigated", label: IRRIGATION_LABELS.IRRIGATED, color: "brand.solid" },
       { name: "nonIrrigated", label: IRRIGATION_LABELS.NON_IRRIGATED, color: "orange.solid" },
     ],
   })

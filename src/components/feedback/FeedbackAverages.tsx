@@ -24,7 +24,7 @@ export function FeedbackAverages({ data }: FeedbackAveragesProps) {
             {FEEDBACK_CRITERIA.map(({ key, label }) => {
               const average = data.averages[key] ?? 0
               return (
-                <Progress.Root key={key} value={average} max={RATING_MAX} colorPalette="green">
+                <Progress.Root key={key} value={average} max={RATING_MAX} colorPalette="brand">
                   <HStack justify="space-between" mb="1">
                     <Progress.Label>{label}</Progress.Label>
                     <Text textStyle="sm" fontWeight="medium">

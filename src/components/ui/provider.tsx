@@ -1,14 +1,21 @@
 "use client"
 
-import { ChakraProvider, defaultSystem } from "@chakra-ui/react"
+import { ChakraProvider } from "@chakra-ui/react"
+import type { ThemePreset } from "@/generated/prisma/enums"
+import { THEME_SYSTEMS } from "@/lib/theme"
 import {
   ColorModeProvider,
   type ColorModeProviderProps,
 } from "./color-mode"
 
-export function Provider(props: ColorModeProviderProps) {
+// The preset is passed by name: a SystemContext can't cross the server/client boundary.
+export interface ProviderProps extends ColorModeProviderProps {
+  themePreset: ThemePreset
+}
+
+export function Provider({ themePreset, ...props }: ProviderProps) {
   return (
-    <ChakraProvider value={defaultSystem}>
+    <ChakraProvider value={THEME_SYSTEMS[themePreset]}>
       <ColorModeProvider {...props} />
     </ChakraProvider>
   )

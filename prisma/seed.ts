@@ -149,12 +149,22 @@ async function seedDefaultModel() {
   });
 }
 
+// Creates the singleton with the schema defaults (Forest & Gold, light mode); never overwrites saved values.
+async function seedAppSettings() {
+  await prisma.appSetting.upsert({
+    where: { id: 1 },
+    update: {},
+    create: { id: 1 },
+  });
+}
+
 async function main() {
   await seedPolicies();
   await seedRoles();
   await seedAdmin();
   await seedDefaultModel();
-  console.log("Seeded system policies, roles, admin user and default ARIMA model");
+  await seedAppSettings();
+  console.log("Seeded system policies, roles, admin user, default ARIMA model and app settings");
 }
 
 main()

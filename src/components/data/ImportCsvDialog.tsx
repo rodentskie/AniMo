@@ -94,7 +94,7 @@ export function ImportCsvDialog() {
       }}
     >
       <Dialog.Trigger asChild>
-        <Button size="sm" variant="outline" colorPalette="green">
+        <Button size="sm" variant="outline" colorPalette="brand">
           <LuUpload />
           Import CSV
         </Button>
@@ -129,7 +129,7 @@ export function ImportCsvDialog() {
                   <FileUploadDropzone label="Drag and drop a CSV file here" description=".csv, up to 2 MB" width="full" />
                   <FileUploadList showSize clearable />
                 </FileUploadRoot>
-                <Link href={IMPORT_TEMPLATE_PATH} download colorPalette="green" textStyle="sm" alignSelf="flex-start">
+                <Link href={IMPORT_TEMPLATE_PATH} download colorPalette="brand" textStyle="sm" alignSelf="flex-start">
                   <LuDownload />
                   Download template
                 </Link>
@@ -142,7 +142,7 @@ export function ImportCsvDialog() {
                   Cancel
                 </Button>
               </Dialog.ActionTrigger>
-              <Button colorPalette="green" disabled={!file} loading={isPending} loadingText="Importing" onClick={handleImport}>
+              <Button colorPalette="brand" disabled={!file} loading={isPending} loadingText="Importing" onClick={handleImport}>
                 Import
               </Button>
             </Dialog.Footer>

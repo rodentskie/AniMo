@@ -59,7 +59,7 @@ export function LocationFormDialog({ location, trigger }: LocationFormDialogProp
     >
       <Dialog.Trigger asChild>
         {trigger ?? (
-          <Button colorPalette="green">
+          <Button colorPalette="brand">
             <LuPlus />
             Add location
           </Button>
@@ -93,7 +93,7 @@ export function LocationFormDialog({ location, trigger }: LocationFormDialogProp
                     Cancel
                   </Button>
                 </Dialog.ActionTrigger>
-                <Button type="submit" colorPalette="green" loading={isPending} loadingText="Saving">
+                <Button type="submit" colorPalette="brand" loading={isPending} loadingText="Saving">
                   Save
                 </Button>
               </Dialog.Footer>

@@ -104,7 +104,7 @@ export function FeedbackForm({ lastSubmittedOn }: FeedbackFormProps) {
               </Field.HelperText>
               <Field.ErrorText>{fieldErrors.comment}</Field.ErrorText>
             </Field.Root>
-            <Button type="submit" colorPalette="green" loading={isPending} loadingText="Submitting">
+            <Button type="submit" colorPalette="brand" loading={isPending} loadingText="Submitting">
               Submit Feedback
             </Button>
           </Stack>

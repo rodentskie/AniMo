@@ -84,7 +84,7 @@ function NoLocationsCard({ canAddLocation }: { canAddLocation: boolean }) {
           <Text color="fg.muted" textStyle="sm">
             Production data is recorded per province.{" "}
             {canAddLocation && (
-              <Link asChild colorPalette="green">
+              <Link asChild colorPalette="brand">
                 <NextLink href="/settings/locations">Manage locations</NextLink>
               </Link>
             )}

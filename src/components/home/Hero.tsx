@@ -26,7 +26,7 @@ export function Hero() {
           <Text fontSize={{ base: "md", md: "lg" }} fontWeight="medium">
             An ARIMA-Based Web Platform for Estimating Rice Production
           </Text>
-          <Text fontSize="sm" fontWeight="semibold" color={{ base: "green.700", _dark: "green.300" }}>
+          <Text fontSize="sm" fontWeight="semibold" color={"brand.fg"}>
             Smarter data. Healthier harvests.
           </Text>
           <SearchBar />

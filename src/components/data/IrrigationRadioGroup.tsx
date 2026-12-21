@@ -23,7 +23,7 @@ export function IrrigationRadioGroup({ value, error, disabled, onChange }: Irrig
       </Field.Label>
       <RadioGroup.Root
         name="irrigation"
-        colorPalette="green"
+        colorPalette="brand"
         value={value}
         onValueChange={(details) => {
           if (isIrrigation(details.value)) onChange(details.value)
