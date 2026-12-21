@@ -192,3 +192,10 @@
   - `ForecastChart`: actual line, dashed estimate, 95% band, dashed `ReferenceLine` at the last actual year, custom bottom legend, y-axis in `k`
   - `src/lib/outlook-text.ts`: `interpretationSegments()` (sentence as bold/plain segments) and `formatMt()`, shared by KPIs, sentence, table and outlook card so the numbers always match; outlook palettes now `brand` / `accent` / `danger`
   - New `chart.actual` / `chart.estimate` semantic tokens per preset (forest/gold in Forest & Gold; green/orange in Classic)
+- Visualizations Page (**Dec 21, 2026**) - new read-only `/visualizations` page from UI spec 07, behind `dashboard:Read`; Visualizations nav and footer links enabled
+  - Server page loads production records for active locations and the latest saved prediction per location + irrigation (ids via `distinct` first, then points for those ids only, since `distinct` runs in memory without `nativeDistinct`); nothing is run and there are no server actions
+  - Header "Home / Data Visualization", "Interactive Data Visualizations", subtitle and **Reset Chart View** (filters, Line/Area choice, brush zoom and year inputs)
+  - Filters in `src/stores/visualizations.ts` (zustand), all applied client-side: location chips (one always on), irrigation All / Irrigated / Non-irrigated ("All" is a display sum), From/To year limited to the data range
+  - Shared `src/components/charts/`: `ChartCard` (numbered title, subtitle, action slot) and `ChartExportButtons` (PNG renders the chart SVG with resolved theme colors at 2×; CSV via `csv-export`; `animo-<chart>-<yyyy-mm-dd>`), reusable by specs 08 and 09
+  - Charts: production trend (Line/Area toggle, Recharts `Brush` zoom), `HistoricalVsEstimatedChart` (reuses `ForecastChart`, Re-run Estimation → `/prediction?location=…&irrigation=…`, empty state), location comparison, irrigation comparison bars (only the filtered statuses), year-over-year changes (forest up, red down)
+  - Data shaping in `src/lib/visualizations.ts`, number formats in `src/lib/chart-format.ts` (`k` ticks, full "MT" tooltips), PNG export in `src/lib/chart-png.ts`
