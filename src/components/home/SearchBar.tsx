@@ -4,7 +4,7 @@ import { chakra, IconButton, Input, InputGroup } from "@chakra-ui/react"
 import { useRouter } from "next/navigation"
 import { type FormEvent, useState } from "react"
 import { LuArrowRight, LuSearch } from "react-icons/lu"
-import { NAV_ITEMS } from "@/lib/nav"
+import { SEARCHABLE_LINKS } from "@/lib/nav"
 
 export function SearchBar() {
   const router = useRouter()
@@ -15,7 +15,9 @@ export function SearchBar() {
     const term = query.trim().toLowerCase()
     if (!term) return
 
-    const match = NAV_ITEMS.find((item) => item.label.toLowerCase().includes(term))
+    const match = SEARCHABLE_LINKS.find(
+      (item) => item.label.toLowerCase().includes(term) || item.href.includes(term),
+    )
     if (match) router.push(match.href)
   }
 
@@ -33,7 +35,7 @@ export function SearchBar() {
         <Input
           value={query}
           onChange={(event) => setQuery(event.target.value)}
-          placeholder="Go to Data, Prediction, or Evaluation…"
+          placeholder="Go to Data, Estimation, or Evaluation…"
           aria-label="Search AniMo pages"
           rounded="full"
           bg="bg.panel"

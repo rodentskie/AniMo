@@ -19,7 +19,7 @@ import {
 import { IRRIGATION_LABELS, irrigationSchema, type Irrigation } from "@/types/production"
 
 export const metadata: Metadata = {
-  title: "Prediction",
+  title: "Estimation",
 }
 
 interface PredictionPageProps {

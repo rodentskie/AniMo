@@ -2,6 +2,7 @@
 
 import {
   Box,
+  Button,
   Flex,
   HStack,
   IconButton,
@@ -14,8 +15,17 @@ import { usePathname } from "next/navigation"
 import { LuMenu } from "react-icons/lu"
 import { ColorModeButton } from "@/components/ui/color-mode"
 import { Logo } from "@/components/layout/Logo"
+import { NavDropdown } from "@/components/layout/NavDropdown"
+import { NAV_LINK_STYLES } from "@/components/layout/nav-styles"
 import { UserMenu, type NavUser } from "@/components/layout/UserMenu"
-import { isActivePath, NAV_ITEMS, TOP_BAR_ITEMS } from "@/lib/nav"
+import {
+  ANALYSIS_GUIDE_ITEMS,
+  ANALYSIS_GUIDE_LABEL,
+  GET_STARTED_LINK,
+  isActivePath,
+  MAIN_LINKS,
+  type NavLink,
+} from "@/lib/nav"
 
 interface NavbarProps {
   user: NavUser
@@ -35,66 +45,84 @@ export function Navbar({ user }: NavbarProps) {
       backdropFilter="blur(8px)"
       borderBottomWidth="1px"
     >
-      <Flex maxW="7xl" mx="auto" px={{ base: "4", md: "8" }} h="16" align="center" justify="space-between">
+      <Flex maxW="7xl" mx="auto" px={{ base: "4", md: "8" }} h="16" align="center" justify="space-between" gap="4">
         <NextLink href="/" aria-label="AniMo home">
           <Logo />
         </NextLink>
 
-        <HStack as="nav" gap="8" hideBelow="md">
-          {TOP_BAR_ITEMS.map((item) => (
-            <ChakraLink
-              key={item.href}
-              asChild
-              fontSize="sm"
-              fontWeight="medium"
-              color="fg.muted"
-              pb="1"
-              borderBottomWidth="2px"
-              borderColor="transparent"
-              _hover={{ color: "fg", textDecoration: "none" }}
-              _currentPage={{
-                color: "brand.fg",
-                borderColor: "brand.fg",
-              }}
-            >
+        <HStack as="nav" aria-label="Main" gap={{ md: "5", lg: "8" }} hideBelow="md">
+          {MAIN_LINKS.map((item) => (
+            <ChakraLink key={item.href} asChild css={NAV_LINK_STYLES}>
               <NextLink href={item.href} aria-current={currentPage(item.href)}>
                 {item.label}
               </NextLink>
             </ChakraLink>
           ))}
+          <NavDropdown />
         </HStack>
 
         <HStack gap="1">
+          {GET_STARTED_LINK && (
+            <Button asChild variant="solid" colorPalette="brand" size="sm" mr="2" hideBelow="sm">
+              <NextLink href={GET_STARTED_LINK.href}>{GET_STARTED_LINK.label}</NextLink>
+            </Button>
+          )}
           <ColorModeButton />
           <UserMenu user={user} />
-          <Menu.Root>
-            <Menu.Trigger asChild>
-              <IconButton aria-label="Open menu" variant="ghost" size="sm" hideFrom="md">
-                <LuMenu />
-              </IconButton>
-            </Menu.Trigger>
-            <Portal>
-              <Menu.Positioner>
-                <Menu.Content>
-                  {NAV_ITEMS.map((item) => (
-                    <Menu.Item
-                      key={item.href}
-                      value={item.href}
-                      asChild
-                      _currentPage={{ color: "brand.fg", fontWeight: "semibold" }}
-                    >
-                      <NextLink href={item.href} aria-current={currentPage(item.href)}>
-                        <item.icon />
-                        {item.label}
-                      </NextLink>
-                    </Menu.Item>
-                  ))}
-                </Menu.Content>
-              </Menu.Positioner>
-            </Portal>
-          </Menu.Root>
+          <MobileMenu currentPage={currentPage} />
         </HStack>
       </Flex>
     </Box>
+  )
+}
+
+interface MobileMenuProps {
+  currentPage: (href: string) => "page" | undefined
+}
+
+function MobileMenu({ currentPage }: MobileMenuProps) {
+  const renderItem = (item: NavLink) => (
+    <Menu.Item
+      key={item.href}
+      value={item.href}
+      asChild
+      _currentPage={{ color: "brand.fg", fontWeight: "semibold" }}
+    >
+      <NextLink href={item.href} aria-current={currentPage(item.href)}>
+        {item.label}
+      </NextLink>
+    </Menu.Item>
+  )
+
+  return (
+    <Menu.Root>
+      <Menu.Trigger asChild>
+        <IconButton aria-label="Open menu" variant="ghost" size="sm" hideFrom="md">
+          <LuMenu />
+        </IconButton>
+      </Menu.Trigger>
+      <Portal>
+        <Menu.Positioner>
+          <Menu.Content minW="56">
+            {MAIN_LINKS.map(renderItem)}
+            {ANALYSIS_GUIDE_ITEMS.length > 0 && (
+              <>
+                <Menu.Separator />
+                <Menu.ItemGroup>
+                  <Menu.ItemGroupLabel>{ANALYSIS_GUIDE_LABEL}</Menu.ItemGroupLabel>
+                  {ANALYSIS_GUIDE_ITEMS.map(renderItem)}
+                </Menu.ItemGroup>
+              </>
+            )}
+            {GET_STARTED_LINK && (
+              <>
+                <Menu.Separator />
+                {renderItem(GET_STARTED_LINK)}
+              </>
+            )}
+          </Menu.Content>
+        </Menu.Positioner>
+      </Portal>
+    </Menu.Root>
   )
 }
