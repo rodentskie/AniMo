@@ -1,25 +1,34 @@
-import { HStack, Image, Text } from "@chakra-ui/react"
-import NextImage from "next/image"
+import { Center, HStack, Text } from "@chakra-ui/react"
+import { LuSprout } from "react-icons/lu"
 
 interface LogoProps {
   size?: "sm" | "lg"
+  // White wordmark for dark backgrounds such as the footer.
+  inverse?: boolean
 }
 
-export function Logo({ size = "sm" }: LogoProps) {
+export function Logo({ size = "sm", inverse = false }: LogoProps) {
   const isLarge = size === "lg"
-  const iconSize = isLarge ? 72 : 32
 
   return (
-    <HStack gap={isLarge ? "3" : "1.5"}>
-      <Image asChild alt="">
-        <NextImage src="/rice.png" alt="" width={iconSize} height={iconSize} priority />
-      </Image>
+    <HStack gap={isLarge ? "3" : "2"}>
+      <Center
+        boxSize={isLarge ? "16" : "9"}
+        rounded={isLarge ? "2xl" : "lg"}
+        bg={inverse ? "brand.800" : "brand.900"}
+        color="accent.400"
+        fontSize={isLarge ? "4xl" : "xl"}
+        flexShrink="0"
+      >
+        <LuSprout aria-hidden />
+      </Center>
       <Text
         as="span"
-        fontWeight="extrabold"
+        fontFamily="heading"
+        fontWeight="bold"
         letterSpacing="tight"
         fontSize={isLarge ? { base: "5xl", md: "6xl" } : "xl"}
-        color={"brand.fg"}
+        color={inverse ? "white" : "fg.heading"}
       >
         AniMo
       </Text>

@@ -154,3 +154,11 @@
   - `getDatasetUploadUrl` (`dataset:Read`); `withAuditUser` gained an optional `{ timeout }`; `next.config.ts` `serverActions.bodySizeLimit: "3mb"`
   - UI: `ImportCsvDialog` (Chakra `FileUpload` snippet, template link, row error list, counts toast) in the data card header, plus `RecentImportsTable` (last 10, Download button) below the grid; template at `public/templates/production-records.csv`
   - Bucket is `animo`, private, with no custom domain or `r2.dev` URL, and the token is scoped to it (Object Read & Write)
+- Navigation, Footer & Floating Controls (**Dec 21, 2026**) - new app shell from UI spec 02: navbar with an "Analysis & Guide" dropdown, forest footer, back-to-top button
+  - `src/lib/nav.ts`: `MAIN_LINKS`, `ANALYSIS_GUIDE_ITEMS`, `FOOTER_COLUMNS`, `LEGAL_LINKS`, `GET_STARTED_LINK`, `SEARCHABLE_LINKS`; each link has an `available` flag, false until its page ships, so no link is dead (Dashboard, Visualizations, Interpretation, Reports, About, Guide, Privacy, Terms of Use and Get Started are hidden for now)
+  - Navbar: Home · Data · Estimation (`/prediction`, page title renamed) · Analysis & Guide ▾; active link `brand.900` text + 2px underline (`brand.200` in dark mode); hamburger menu below `md` with the dropdown items under a group label; Evaluation moved into the dropdown and Definition of Terms out of the user menu
+  - `NavDropdown` (Chakra `Menu`): title, subtitle and chevron per item; trigger active on its routes. Shared link styles in `nav-styles.ts`
+  - `Logo`: forest tile with a gold `LuSprout` and a Montserrat wordmark; `inverse` variant for the footer
+  - `Footer` (server): 4 columns, governance text uses `app_settings.organizationName` (fallback "this deployment"); `AppShell` is now async and reads the settings
+  - `FloatingActions`: back-to-top after 400px scroll (`zIndex="banner"`); the Interactive Tour pill is deferred to spec 20
+  - Home search uses `SEARCHABLE_LINKS` and also matches the href ("prediction" finds Estimation)

@@ -1,5 +1,8 @@
-import { Box } from "@chakra-ui/react"
+import { Box, Flex } from "@chakra-ui/react"
+import { FloatingActions } from "@/components/layout/FloatingActions"
+import { Footer } from "@/components/layout/Footer"
 import { Navbar } from "@/components/layout/Navbar"
+import { getAppSettings } from "@/lib/app-settings"
 import type { CurrentUser } from "@/types/iam"
 
 interface AppShellProps {
@@ -7,16 +10,21 @@ interface AppShellProps {
   children: React.ReactNode
 }
 
-export function AppShell({ user, children }: AppShellProps) {
+export async function AppShell({ user, children }: AppShellProps) {
+  const { organizationName } = await getAppSettings()
   const navUser = {
     fullName: `${user.firstName} ${user.lastName}`,
     roleNames: user.roleNames,
   }
 
   return (
-    <Box minH="100dvh" bg="bg">
+    <Flex direction="column" minH="100dvh" bg="bg">
       <Navbar user={navUser} />
-      <Box as="main">{children}</Box>
-    </Box>
+      <Box as="main" flex="1">
+        {children}
+      </Box>
+      <Footer organizationName={organizationName} />
+      <FloatingActions />
+    </Flex>
   )
 }
