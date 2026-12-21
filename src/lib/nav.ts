@@ -18,7 +18,9 @@ export interface UserMenuItem {
   icon: IconType
 }
 
-const onlyAvailable = <T extends NavLink>(links: T[]): T[] => links.filter((link) => link.available)
+export const onlyAvailable = <T extends NavLink>(links: T[]): T[] => links.filter((link) => link.available)
+
+const availableOrNull = (link: NavLink): NavLink | null => (link.available ? link : null)
 
 export const MAIN_LINKS: NavLink[] = onlyAvailable([
   { label: "Home", href: "/", available: true },
@@ -40,8 +42,16 @@ export const ANALYSIS_GUIDE_ITEMS: NavDropdownItem[] = onlyAvailable([
 ])
 
 // Opens the guided tour once spec 20 ships; until then it links to the User Guide.
-const GET_STARTED: NavLink = { label: "Get Started", href: "/guide", available: false }
-export const GET_STARTED_LINK: NavLink | null = GET_STARTED.available ? GET_STARTED : null
+export const GET_STARTED_LINK = availableOrNull({ label: "Get Started", href: "/guide", available: false })
+
+export const DASHBOARD_LINK = availableOrNull({ label: "Dashboard", href: "/dashboard", available: false })
+export const USER_GUIDE_LINK = availableOrNull({ label: "User Guide", href: "/guide", available: false })
+
+// The guided tour ships with spec 20; until then its buttons are hidden.
+export const GUIDED_TOUR_AVAILABLE = false
+
+// In-page anchor for the home page's "How AniMo Works" section.
+export const PIPELINE_SECTION_ID = "how-it-works"
 
 export interface FooterColumn {
   title: string
@@ -74,13 +84,6 @@ export const LEGAL_LINKS: NavLink[] = onlyAvailable([
 ])
 
 export const USER_MENU_ITEMS: UserMenuItem[] = [{ label: "Settings", href: "/settings", icon: LuSettings }]
-
-// Pages the home search can jump to; the href also matches, so "prediction" finds Estimation.
-export const SEARCHABLE_LINKS: Pick<NavLink, "label" | "href">[] = [
-  ...MAIN_LINKS,
-  ...ANALYSIS_GUIDE_ITEMS,
-  ...USER_MENU_ITEMS,
-]
 
 export function isActivePath(pathname: string, href: string): boolean {
   if (href === "/") return pathname === "/"

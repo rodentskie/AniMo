@@ -38,3 +38,7 @@ npm install
 | `npm start`     | Start the production server (after building) |
 
 The development server runs at [http://localhost:3000](http://localhost:3000).
+
+## Image Credits
+
+- Home hero photo (`public/images/hero.jpg`): "[Banaue-terrace.JPG](https://commons.wikimedia.org/wiki/File:Banaue-terrace.JPG)", Banaue Rice Terraces, Ifugao, Philippines, by Roundtheworld (Wikivoyage), via Wikimedia Commons. Released into the **public domain**; resized for the web.
