@@ -4,28 +4,32 @@ import { Button, Card, Stack, Text } from "@chakra-ui/react"
 import { useTransition } from "react"
 import { LuPlay } from "react-icons/lu"
 import { runPrediction } from "@/actions/prediction"
-import { IrrigationRadioGroup } from "@/components/data/IrrigationRadioGroup"
 import { LocationSelect, type LocationOption } from "@/components/data/LocationSelect"
+import { ArimaParameterBox } from "@/components/prediction/ArimaParameterBox"
+import { IrrigationSelect } from "@/components/prediction/IrrigationSelect"
 import { toaster } from "@/components/ui/toaster"
 import { usePredictionParams } from "@/hooks/use-prediction-params"
+import type { ModelOrder } from "@/types/model"
 import type { Irrigation } from "@/types/production"
 
 interface PredictionControlsProps {
   locations: LocationOption[]
   selectedLocationId: string
   irrigation: Irrigation
-  modelLabel: string | null
+  model: ModelOrder | null
   seriesError: string | null
   canRun: boolean
+  canViewModels: boolean
 }
 
 export function PredictionControls({
   locations,
   selectedLocationId,
   irrigation,
-  modelLabel,
+  model,
   seriesError,
   canRun,
+  canViewModels,
 }: PredictionControlsProps) {
   const setParams = usePredictionParams()
   const [isPending, startTransition] = useTransition()
@@ -42,10 +46,10 @@ export function PredictionControls({
   }
 
   return (
-    <Card.Root alignSelf="start">
+    <Card.Root position={{ lg: "sticky" }} top={{ lg: "24" }}>
       <Card.Header>
-        <Card.Title>Run Prediction</Card.Title>
-        <Card.Description>View your prediction results using the ARIMA model.</Card.Description>
+        <Card.Title>1. Estimation Setup</Card.Title>
+        <Card.Description>Choose a series, then run the active ARIMA model.</Card.Description>
       </Card.Header>
       <Card.Body>
         <Stack gap="4">
@@ -55,20 +59,12 @@ export function PredictionControls({
             disabled={isPending}
             onChange={(location) => setParams({ location, irrigation })}
           />
-          <IrrigationRadioGroup
+          <IrrigationSelect
             value={irrigation}
             disabled={isPending}
             onChange={(value) => setParams({ location: selectedLocationId, irrigation: value })}
           />
-          {modelLabel ? (
-            <Text textStyle="sm" color="fg.muted">
-              Model: {modelLabel}
-            </Text>
-          ) : (
-            <Text textStyle="sm" color="fg.warning">
-              No active model. Ask an admin to set one in Settings.
-            </Text>
-          )}
+          <ArimaParameterBox model={model} canViewModels={canViewModels} />
           {seriesError && (
             <Text textStyle="sm" color="fg.error">
               {seriesError}
@@ -77,12 +73,13 @@ export function PredictionControls({
           {canRun && (
             <Button
               colorPalette="brand"
+              width="full"
               onClick={handleRun}
               loading={isPending}
               loadingText="Running…"
-              disabled={!modelLabel || !!seriesError}
+              disabled={!model || !!seriesError}
             >
-              <LuPlay /> Run ARIMA
+              <LuPlay /> Run Estimation
             </Button>
           )}
         </Stack>

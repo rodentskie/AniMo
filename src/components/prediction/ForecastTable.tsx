@@ -1,34 +1,38 @@
 import { Table } from "@chakra-ui/react"
+import { formatMt } from "@/lib/outlook-text"
 import type { ForecastPointRow } from "@/types/prediction"
 
 interface ForecastTableProps {
   points: ForecastPointRow[]
 }
 
-const FORMAT = new Intl.NumberFormat("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })
-
-function formatRange({ lowerBound, upperBound }: ForecastPointRow): string {
-  if (lowerBound === null || upperBound === null) return "—"
-  return `${FORMAT.format(lowerBound)} – ${FORMAT.format(upperBound)}`
-}
+const formatBound = (value: number | null) => (value === null ? "—" : formatMt(value))
 
 export function ForecastTable({ points }: ForecastTableProps) {
   return (
-    <Table.ScrollArea borderWidth="1px" rounded="md">
+    <Table.ScrollArea borderWidth="1px" borderColor="border.subtle" rounded="md">
       <Table.Root size="sm">
         <Table.Header>
-          <Table.Row>
-            <Table.ColumnHeader>Year</Table.ColumnHeader>
-            <Table.ColumnHeader textAlign="end">Forecast (MT)</Table.ColumnHeader>
-            <Table.ColumnHeader textAlign="end">95% range</Table.ColumnHeader>
+          <Table.Row bg="bg.subtle">
+            <Table.ColumnHeader textAlign="end">Estimated Year</Table.ColumnHeader>
+            <Table.ColumnHeader textAlign="end">Estimated Production (MT)</Table.ColumnHeader>
+            <Table.ColumnHeader textAlign="end">Lower 95% Bound</Table.ColumnHeader>
+            <Table.ColumnHeader textAlign="end">Upper 95% Bound</Table.ColumnHeader>
           </Table.Row>
         </Table.Header>
-        <Table.Body>
+        <Table.Body fontFamily="mono">
           {points.map((point) => (
             <Table.Row key={point.year}>
-              <Table.Cell>{point.year}</Table.Cell>
-              <Table.Cell textAlign="end">{FORMAT.format(point.production)}</Table.Cell>
-              <Table.Cell textAlign="end">{formatRange(point)}</Table.Cell>
+              <Table.Cell textAlign="end">{point.year}</Table.Cell>
+              <Table.Cell textAlign="end" fontWeight="semibold" whiteSpace="nowrap">
+                {formatMt(point.production)}
+              </Table.Cell>
+              <Table.Cell textAlign="end" whiteSpace="nowrap">
+                {formatBound(point.lowerBound)}
+              </Table.Cell>
+              <Table.Cell textAlign="end" whiteSpace="nowrap">
+                {formatBound(point.upperBound)}
+              </Table.Cell>
             </Table.Row>
           ))}
         </Table.Body>
