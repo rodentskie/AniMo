@@ -154,6 +154,15 @@
   - `getDatasetUploadUrl` (`dataset:Read`); `withAuditUser` gained an optional `{ timeout }`; `next.config.ts` `serverActions.bodySizeLimit: "3mb"`
   - UI: `ImportCsvDialog` (Chakra `FileUpload` snippet, template link, row error list, counts toast) in the data card header, plus `RecentImportsTable` (last 10, Download button) below the grid; template at `public/templates/production-records.csv`
   - Bucket is `animo`, private, with no custom domain or `r2.dev` URL, and the token is scoped to it (Object Read & Write)
+- Theme, Design System & App Settings (**Dec 21, 2026**) - design system from UI spec 01 that the later UI specs build on
+  - `src/lib/theme.ts`: `THEME_SYSTEMS` with **Forest & Gold** (default, client prototype) and **Classic** (previous look) Chakra systems sharing the same semantic tokens (`brand`, `accent`, `danger`, `bg.canvas`, `bg.surface`, `border.subtle`, `fg.heading`) with light and dark values
+  - Fonts via `next/font/google`: Montserrat (headings), Noto Sans (body), JetBrains Mono (mono) as CSS variables
+  - Recipe overrides: Button (brand by default, outline on surface), Card, Heading, Breadcrumb; `eyebrow` and `sectionTitle` text styles; "accent" buttons use `colorPalette="accent"`
+  - `app_settings` singleton (`AppSetting`: theme preset, default color mode, organization name, privacy contact email); the migration inserts the row and adds the audit trigger, the seed upserts without overwriting
+  - IAM resource `app` with `ManageSettings` (Admin only, via `*`); reading settings needs no permission
+  - `getAppSettings()` (`server-only`, React `cache()`, falls back to Forest & Gold + light); the root layout passes the preset name and default color mode to the provider
+  - **Settings → Appearance** (`app:ManageSettings`) with preset cards, color-mode control and organization fields; `updateAppSettings` (Zod, `withAuditUser`, revalidates the layout). Saving a new preset or default mode reloads the page
+  - Existing `green` palette uses moved to `brand`; light mode is the default for this deployment
 - Navigation, Footer & Floating Controls (**Dec 21, 2026**) - new app shell from UI spec 02: navbar with an "Analysis & Guide" dropdown, forest footer, back-to-top button
   - `src/lib/nav.ts`: `MAIN_LINKS`, `ANALYSIS_GUIDE_ITEMS`, `FOOTER_COLUMNS`, `LEGAL_LINKS`, `GET_STARTED_LINK`, `SEARCHABLE_LINKS`; each link has an `available` flag, false until its page ships, so no link is dead (Dashboard, Visualizations, Interpretation, Reports, About, Guide, Privacy, Terms of Use and Get Started are hidden for now)
   - Navbar: Home · Data · Estimation (`/prediction`, page title renamed) · Analysis & Guide ▾; active link `brand.900` text + 2px underline (`brand.200` in dark mode); hamburger menu below `md` with the dropdown items under a group label; Evaluation moved into the dropdown and Definition of Terms out of the user menu
