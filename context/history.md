@@ -184,3 +184,11 @@
   - Filter/sort logic in `src/lib/production-records-view.ts`; shared `src/lib/csv-export.ts` (Papaparse `unparse` with `escapeFormulae`, UTF-8 BOM, Blob download) for specs 07 and 09; file name `animo-production-<location-slug>-<yyyy-mm-dd>.csv`, columns `year,location,irrigation,production_mt`
   - New `chart.irrigated` / `chart.nonIrrigated` semantic tokens per preset (forest/gold in Forest & Gold; green/orange in Classic, which has no gold accent)
   - Editing a record scrolls the form into view (clear of the sticky navbar) and focuses Year, since the table is no longer next to the form
+- Estimation Page Restyle (**Dec 21, 2026**) - `/prediction` gets the prototype's "ARIMA Studio" layout from UI spec 06; same `runPrediction` action, toasts and `prediction:Run` check
+  - Header "Home / ARIMA Estimation", "ARIMA-Based Estimation" and subtitle; `lg`: sticky setup card (1/3, `top="24"` below the navbar) and results (2/3), stacked below `lg`
+  - Setup card "1. Estimation Setup": `LocationSelect`, new `IrrigationSelect` (replaces the radio group here), `ArimaParameterBox` (active model `ARIMA(p, d, q)` and one row per parameter, e.g. "p = 1 · AR · ?"; "Settings → Models" is a link with `model:Read`), full-width **Run Estimation**
+  - `InfoTip`: controlled Chakra `Tooltip` that opens on hover, keyboard focus and tap (tooltips ignore touch), closed by a tap elsewhere, pointer leave or Escape
+  - Results: `EstimateKpiRow` (Model · Last Actual Year · First/Final Estimate), chart card with interpretation sentence, "Estimated Rice Production Table (Y₁–Yₙ)" (year, estimate, lower/upper 95% bound, monospace, right-aligned), outlook and planting cards; `EmptyState` "Run an estimation to see results."
+  - `ForecastChart`: actual line, dashed estimate, 95% band, dashed `ReferenceLine` at the last actual year, custom bottom legend, y-axis in `k`
+  - `src/lib/outlook-text.ts`: `interpretationSegments()` (sentence as bold/plain segments) and `formatMt()`, shared by KPIs, sentence, table and outlook card so the numbers always match; outlook palettes now `brand` / `accent` / `danger`
+  - New `chart.actual` / `chart.estimate` semantic tokens per preset (forest/gold in Forest & Gold; green/orange in Classic)

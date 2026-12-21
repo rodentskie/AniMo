@@ -1,83 +1,107 @@
 "use client"
 
 import { Chart, useChart } from "@chakra-ui/charts"
-import { Area, CartesianGrid, ComposedChart, Legend, Line, Tooltip, XAxis, YAxis, type DefaultLegendContentProps, type DotItemDotProps } from "recharts"
+import { Box, HStack, Text } from "@chakra-ui/react"
+import { Area, CartesianGrid, ComposedChart, Line, ReferenceLine, Tooltip, XAxis, YAxis, type DotItemDotProps } from "recharts"
 import type { ForecastChartPoint } from "@/types/prediction"
 
 interface ForecastChartProps {
   data: ForecastChartPoint[]
+  lastActualYear: number
 }
 
-const COMPACT_FORMAT = new Intl.NumberFormat("en-US", { notation: "compact", maximumFractionDigits: 1 })
+const THOUSANDS_FORMAT = new Intl.NumberFormat("en-US", { maximumFractionDigits: 1 })
 const FULL_FORMAT = new Intl.NumberFormat("en-US", { maximumFractionDigits: 2 })
+
+const ACTUAL_LABEL = "Historical Production (MT)"
+const ESTIMATE_LABEL = "ARIMA Estimated Production (MT)"
+const BAND_LABEL = "95% Confidence Interval"
+const BAND_OPACITY = 0.2
+
+// e.g. 650000 → "650k"
+function formatThousands(value: number): string {
+  return Math.abs(value) >= 1000 ? `${THOUSANDS_FORMAT.format(value / 1000)}k` : THOUSANDS_FORMAT.format(value)
+}
 
 function formatTooltipValue(value: unknown): string {
   if (Array.isArray(value)) return `${FULL_FORMAT.format(value[0])} – ${FULL_FORMAT.format(value[1])} MT`
   return typeof value === "number" ? `${FULL_FORMAT.format(value)} MT` : String(value)
 }
 
-// The 95% band is drawn but not listed in the legend, which shows only "Actual" and "Forecast".
-function ForecastLegend(props: DefaultLegendContentProps) {
-  return <Chart.Legend {...props} payload={props.payload?.filter((item) => item.type !== "none")} />
-}
-
-// The forecast line starts on the last actual point; skip its dot there so it doesn't cover the actual dot.
-function renderForecastDot({ cx, cy, index, stroke, payload }: DotItemDotProps) {
+// The estimate line starts on the last actual point; skip its dot there so it doesn't cover the actual dot.
+function renderEstimateDot({ cx, cy, index, stroke, payload }: DotItemDotProps) {
   const point: ForecastChartPoint = payload
-  const key = `forecast-dot-${index}`
+  const key = `estimate-dot-${index}`
   if (cx === undefined || cy === undefined || point.actual !== null) return <g key={key} />
   return <circle key={key} cx={cx} cy={cy} r={3} fill={stroke} stroke={stroke} />
 }
 
-export function ForecastChart({ data }: ForecastChartProps) {
+function ForecastLegend() {
+  return (
+    <HStack gap={{ base: "3", md: "5" }} wrap="wrap" justify="center" textStyle="xs" color="fg.muted">
+      <HStack gap="1.5">
+        <Box w="4" h="3" rounded="sm" bg="chart.estimate" opacity={BAND_OPACITY + 0.15} />
+        <Text>{BAND_LABEL}</Text>
+      </HStack>
+      <HStack gap="1.5">
+        <Box w="5" borderTopWidth="2px" borderStyle="dashed" borderColor="chart.estimate" />
+        <Text>{ESTIMATE_LABEL}</Text>
+      </HStack>
+      <HStack gap="1.5">
+        <Box w="5" borderTopWidth="2px" borderColor="chart.actual" />
+        <Text>{ACTUAL_LABEL}</Text>
+      </HStack>
+    </HStack>
+  )
+}
+
+export function ForecastChart({ data, lastActualYear }: ForecastChartProps) {
   const chart = useChart({
     data,
     series: [
-      { name: "actual", label: "Actual", color: "brand.solid" },
-      { name: "forecast", label: "Forecast", color: "orange.solid", strokeDasharray: "5 5" },
+      { name: "actual", label: ACTUAL_LABEL, color: "chart.actual" },
+      { name: "forecast", label: ESTIMATE_LABEL, color: "chart.estimate", strokeDasharray: "5 5" },
     ],
   })
 
   return (
-    <Chart.Root maxH="md" chart={chart}>
-      <ComposedChart responsive data={chart.data} margin={{ left: 0, right: 16 }}>
-        <CartesianGrid stroke={chart.color("border.muted")} vertical={false} />
-        <XAxis dataKey={chart.key("year")} axisLine={false} tickLine={false} tickMargin={8} />
-        <YAxis
-          width={72}
-          axisLine={false}
-          tickLine={false}
-          tickMargin={8}
-          tickFormatter={(value: number) => `${COMPACT_FORMAT.format(value)} MT`}
-        />
-        <Tooltip animationDuration={100} cursor={false} content={<Chart.Tooltip formatter={formatTooltipValue} />} />
-        <Legend content={ForecastLegend} />
-        <Area
-          dataKey={chart.key("range")}
-          name="95% range"
-          legendType="none"
-          stroke="none"
-          fill={chart.color("orange.solid")}
-          fillOpacity={0.15}
-          connectNulls={false}
-          isAnimationActive={false}
-        />
-        {chart.series.map((item) => (
-          <Line
-            key={item.name}
-            type="monotone"
-            dataKey={chart.key(item.name)}
-            name={item.name}
-            stroke={chart.color(item.color)}
-            fill={chart.color(item.color)}
-            strokeDasharray={item.strokeDasharray}
-            strokeWidth={2}
-            dot={item.name === "forecast" ? renderForecastDot : { r: 3 }}
+    <Box>
+      <Chart.Root maxH="md" chart={chart}>
+        <ComposedChart responsive data={chart.data} margin={{ left: 0, right: 16, top: 8 }}>
+          <CartesianGrid stroke={chart.color("border.subtle")} vertical={false} />
+          <XAxis dataKey={chart.key("year")} axisLine={false} tickLine={false} tickMargin={8} />
+          <YAxis width={56} axisLine={false} tickLine={false} tickMargin={8} tickFormatter={formatThousands} />
+          <Tooltip animationDuration={100} cursor={false} content={<Chart.Tooltip formatter={formatTooltipValue} />} />
+          <ReferenceLine x={lastActualYear} stroke={chart.color("fg.muted")} strokeDasharray="4 4" />
+          <Area
+            dataKey={chart.key("range")}
+            name={BAND_LABEL}
+            stroke="none"
+            fill={chart.color("chart.estimate")}
+            fillOpacity={BAND_OPACITY}
             connectNulls={false}
             isAnimationActive={false}
           />
-        ))}
-      </ComposedChart>
-    </Chart.Root>
+          {chart.series.map((item) => (
+            <Line
+              key={item.name}
+              type="monotone"
+              dataKey={chart.key(item.name)}
+              name={item.name}
+              stroke={chart.color(item.color)}
+              fill={chart.color(item.color)}
+              strokeDasharray={item.strokeDasharray}
+              strokeWidth={2}
+              dot={item.name === "forecast" ? renderEstimateDot : { r: 3 }}
+              connectNulls={false}
+              isAnimationActive={false}
+            />
+          ))}
+        </ComposedChart>
+      </Chart.Root>
+      <Box mt="3">
+        <ForecastLegend />
+      </Box>
+    </Box>
   )
 }

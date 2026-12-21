@@ -31,7 +31,7 @@ interface PresetDefinition {
   fg: Record<"DEFAULT" | "muted" | "heading", ModeValue>
   border: Record<"DEFAULT" | "subtle", ModeValue>
   // Series colors shared by the production charts.
-  chart: Record<"irrigated" | "nonIrrigated", ModeValue>
+  chart: Record<"irrigated" | "nonIrrigated" | "actual" | "estimate", ModeValue>
 }
 
 const STEPS: Step[] = ["50", "100", "200", "300", "400", "500", "600", "700", "800", "900", "950"]
@@ -147,6 +147,8 @@ const FOREST_GOLD: PresetDefinition = {
   chart: {
     irrigated: { light: ref("brand.700"), dark: ref("brand.300") },
     nonIrrigated: { light: ref("accent.500"), dark: ref("accent.400") },
+    actual: { light: ref("brand.900"), dark: ref("brand.300") },
+    estimate: { light: ref("accent.500"), dark: ref("accent.400") },
   },
 }
 
@@ -191,10 +193,12 @@ const CLASSIC: PresetDefinition = {
     DEFAULT: { light: ref("gray.200"), dark: ref("gray.800") },
     subtle: { light: ref("gray.100"), dark: ref("gray.900") },
   },
-  // Classic has no gold accent, so non-irrigated keeps the original orange.
+  // Classic has no gold accent, so non-irrigated and estimates keep the original orange.
   chart: {
     irrigated: { light: ref("green.600"), dark: ref("green.400") },
     nonIrrigated: { light: ref("orange.500"), dark: ref("orange.400") },
+    actual: { light: ref("green.600"), dark: ref("green.400") },
+    estimate: { light: ref("orange.500"), dark: ref("orange.400") },
   },
 }
 

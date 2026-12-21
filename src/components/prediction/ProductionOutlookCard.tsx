@@ -1,15 +1,13 @@
 import { Badge, Card, Circle, HStack, Stack, Text } from "@chakra-ui/react"
 import { LuLeaf } from "react-icons/lu"
 import type { ProductionOutlook } from "@/generated/prisma/enums"
-import { formatPercentVsHistorical, OUTLOOK_TEXT, percentVsHistorical } from "@/lib/outlook-text"
+import { formatMt, formatPercentVsHistorical, OUTLOOK_TEXT, percentVsHistorical } from "@/lib/outlook-text"
 
 interface ProductionOutlookCardProps {
   outlook: ProductionOutlook
   forecastAvg: number
   historicalAvg: number
 }
-
-const FORMAT = new Intl.NumberFormat("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })
 
 export function ProductionOutlookCard({ outlook, forecastAvg, historicalAvg }: ProductionOutlookCardProps) {
   const text = OUTLOOK_TEXT[outlook]
@@ -32,7 +30,7 @@ export function ProductionOutlookCard({ outlook, forecastAvg, historicalAvg }: P
               {formatPercentVsHistorical(percent)}
             </Text>
             <Text textStyle="sm" color="fg.muted">
-              Forecast avg. {FORMAT.format(forecastAvg)} MT · Historical avg. {FORMAT.format(historicalAvg)} MT
+              Estimate avg. {formatMt(forecastAvg)} MT · Historical avg. {formatMt(historicalAvg)} MT
             </Text>
           </Stack>
         </HStack>

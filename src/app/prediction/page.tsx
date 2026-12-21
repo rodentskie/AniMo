@@ -1,6 +1,9 @@
-import { Card, Container, Grid, Heading, Stack, Text } from "@chakra-ui/react"
+import { Breadcrumb, Card, Container, EmptyState, Grid, Heading, Stack, Text } from "@chakra-ui/react"
 import type { Metadata } from "next"
+import NextLink from "next/link"
+import { LuChartSpline } from "react-icons/lu"
 import { AppShell } from "@/components/layout/AppShell"
+import { EstimateKpiRow } from "@/components/prediction/EstimateKpiRow"
 import { ForecastChart } from "@/components/prediction/ForecastChart"
 import { ForecastTable } from "@/components/prediction/ForecastTable"
 import { PlantingDecisionCard } from "@/components/prediction/PlantingDecisionCard"
@@ -8,9 +11,10 @@ import { PredictionControls } from "@/components/prediction/PredictionControls"
 import { ProductionOutlookCard } from "@/components/prediction/ProductionOutlookCard"
 import { loadSeries, validateSeries, type Series } from "@/lib/arima/series"
 import { can, requirePermission } from "@/lib/guards"
-import { OUTLOOK_NOTE } from "@/lib/outlook-text"
+import { interpretationSegments, OUTLOOK_NOTE } from "@/lib/outlook-text"
 import { formatModelLabel, getActiveModel, getLocationOptions } from "@/lib/page-options"
 import { prisma } from "@/lib/prisma"
+import type { ModelOrder } from "@/types/model"
 import {
   CHART_ACTUAL_YEARS,
   type ForecastChartPoint,
@@ -26,9 +30,9 @@ interface PredictionPageProps {
   searchParams: Promise<{ [key: string]: string | string[] | undefined }>
 }
 
-async function getActiveModelLabel(): Promise<string | null> {
+async function getActiveModelOrder(): Promise<ModelOrder | null> {
   const model = await getActiveModel()
-  return model ? formatModelLabel(model) : null
+  return model ? { p: model.p, d: model.d, q: model.q } : null
 }
 
 async function getLatestPrediction(locationId: string, irrigation: Irrigation) {
@@ -77,36 +81,120 @@ function toChartData(series: Series, lastActualYear: number, points: ForecastPoi
   return data
 }
 
-function EmptyCard({ title, message }: { title: string; message: string }) {
+function PageHeader() {
   return (
-    <Card.Root alignSelf="start">
-      <Card.Header>
-        <Card.Title>{title}</Card.Title>
-      </Card.Header>
+    <Stack gap="3">
+      <Breadcrumb.Root size="sm">
+        <Breadcrumb.List>
+          <Breadcrumb.Item>
+            <Breadcrumb.Link asChild>
+              <NextLink href="/">Home</NextLink>
+            </Breadcrumb.Link>
+          </Breadcrumb.Item>
+          <Breadcrumb.Separator>/</Breadcrumb.Separator>
+          <Breadcrumb.Item>
+            <Breadcrumb.CurrentLink>ARIMA Estimation</Breadcrumb.CurrentLink>
+          </Breadcrumb.Item>
+        </Breadcrumb.List>
+      </Breadcrumb.Root>
+      <Stack gap="1">
+        <Heading as="h1" size={{ base: "2xl", md: "3xl" }} color="fg.heading">
+          ARIMA-Based Estimation
+        </Heading>
+        <Text color="fg.muted">
+          Estimate future rice production from historical records, with a 95% confidence interval.
+        </Text>
+      </Stack>
+    </Stack>
+  )
+}
+
+function NoLocationsCard() {
+  return (
+    <Card.Root>
       <Card.Body>
-        <Text color="fg.muted">{message}</Text>
+        <Stack gap="1">
+          <Text fontWeight="semibold">No locations yet</Text>
+          <Text textStyle="sm" color="fg.muted">
+            Add a location and its production data first.
+          </Text>
+        </Stack>
       </Card.Body>
+    </Card.Root>
+  )
+}
+
+function NoEstimateCard({ subtitle }: { subtitle: string }) {
+  return (
+    <Card.Root>
+      <EmptyState.Root>
+        <EmptyState.Content>
+          <EmptyState.Indicator color="brand.fg">
+            <LuChartSpline />
+          </EmptyState.Indicator>
+          <Stack gap="1" textAlign="center">
+            <EmptyState.Title>Run an estimation to see results.</EmptyState.Title>
+            <EmptyState.Description>No estimation yet for {subtitle}.</EmptyState.Description>
+          </Stack>
+        </EmptyState.Content>
+      </EmptyState.Root>
     </Card.Root>
   )
 }
 
 type LatestPrediction = NonNullable<Awaited<ReturnType<typeof getLatestPrediction>>>
 
+function Interpretation({ prediction }: { prediction: LatestPrediction }) {
+  return (
+    <Text textStyle="sm" color="fg.muted">
+      {interpretationSegments(prediction.model, prediction.points).map((segment, index) =>
+        segment.strong ? (
+          <Text as="strong" key={index} color="fg" fontWeight="semibold">
+            {segment.text}
+          </Text>
+        ) : (
+          segment.text
+        ),
+      )}
+    </Text>
+  )
+}
+
 function ForecastCard({ subtitle, prediction, series }: { subtitle: string; prediction: LatestPrediction; series: Series }) {
   const runOn = prediction.createdAt.toLocaleDateString("en-US", { dateStyle: "medium" })
   return (
     <Card.Root minW="0">
       <Card.Header>
-        <Card.Title>ARIMA Forecast</Card.Title>
+        <Card.Title>ARIMA Production Estimate</Card.Title>
         <Card.Description>
           {subtitle} · {formatModelLabel(prediction.model)} · run {runOn}
         </Card.Description>
       </Card.Header>
       <Card.Body>
-        <Stack gap="6">
-          <ForecastChart data={toChartData(series, prediction.lastActualYear, prediction.points)} />
-          <ForecastTable points={prediction.points} />
+        <Stack gap="5">
+          <ForecastChart
+            data={toChartData(series, prediction.lastActualYear, prediction.points)}
+            lastActualYear={prediction.lastActualYear}
+          />
+          <Interpretation prediction={prediction} />
         </Stack>
+      </Card.Body>
+    </Card.Root>
+  )
+}
+
+function EstimatesTableCard({ prediction }: { prediction: LatestPrediction }) {
+  const first = prediction.points[0]?.year
+  const last = prediction.points[prediction.points.length - 1]?.year
+  return (
+    <Card.Root minW="0">
+      <Card.Header>
+        <Card.Title>
+          Estimated Rice Production Table ({first}–{last})
+        </Card.Title>
+      </Card.Header>
+      <Card.Body>
+        <ForecastTable points={prediction.points} />
       </Card.Body>
     </Card.Root>
   )
@@ -130,13 +218,25 @@ function OutlookCards({ prediction }: { prediction: LatestPrediction }) {
   )
 }
 
+function Results({ subtitle, prediction, series }: { subtitle: string; prediction: LatestPrediction | null; series: Series }) {
+  if (!prediction) return <NoEstimateCard subtitle={subtitle} />
+  return (
+    <Stack gap="6" minW="0">
+      <EstimateKpiRow model={prediction.model} lastActualYear={prediction.lastActualYear} points={prediction.points} />
+      <ForecastCard subtitle={subtitle} prediction={prediction} series={series} />
+      <EstimatesTableCard prediction={prediction} />
+      <OutlookCards prediction={prediction} />
+    </Stack>
+  )
+}
+
 export default async function PredictionPage({ searchParams }: PredictionPageProps) {
   const user = await requirePermission("prediction:Read")
   const params = await searchParams
   const irrigationParam = irrigationSchema.safeParse(params.irrigation)
   const irrigation: Irrigation = irrigationParam.success ? irrigationParam.data : "IRRIGATED"
 
-  const [locations, modelLabel] = await Promise.all([getLocationOptions(), getActiveModelLabel()])
+  const [locations, model] = await Promise.all([getLocationOptions(), getActiveModelOrder()])
   const selected = locations.find((option) => option.value === params.location) ?? locations[0]
   const [series, prediction] = selected
     ? await Promise.all([loadSeries(selected.value, irrigation), getLatestPrediction(selected.value, irrigation)])
@@ -147,36 +247,25 @@ export default async function PredictionPage({ searchParams }: PredictionPagePro
     <AppShell user={user}>
       <Container maxW="7xl" px={{ base: "4", md: "8" }} py={{ base: "8", md: "12" }}>
         <Stack gap="6">
-          <Heading as="h1" size="2xl">
-            Prediction
-          </Heading>
+          <PageHeader />
           {!selected || !series ? (
-            <EmptyCard title="No locations yet" message="Add a location and its production data first." />
+            <NoLocationsCard />
           ) : (
-            <Grid templateColumns={{ base: "1fr", lg: "minmax(0, 24rem) 1fr" }} gap="6">
+            <Grid templateColumns={{ base: "1fr", lg: "minmax(0, 1fr) minmax(0, 2fr)" }} gap="6" alignItems="start">
               <PredictionControls
                 locations={locations}
                 selectedLocationId={selected.value}
                 irrigation={irrigation}
-                modelLabel={modelLabel}
+                model={model}
                 seriesError={validation && !validation.ok ? validation.reason : null}
                 canRun={can(user, "prediction:Run")}
+                canViewModels={can(user, "model:Read")}
               />
-              {prediction ? (
-                <Stack gap="6" minW="0" alignSelf="start">
-                  <ForecastCard
-                    subtitle={`${selected.label} · ${IRRIGATION_LABELS[irrigation]}`}
-                    prediction={prediction}
-                    series={series}
-                  />
-                  <OutlookCards prediction={prediction} />
-                </Stack>
-              ) : (
-                <EmptyCard
-                  title="ARIMA Forecast"
-                  message="No prediction yet for this location and irrigation status. Click Run ARIMA to create one."
-                />
-              )}
+              <Results
+                subtitle={`${selected.label} · ${IRRIGATION_LABELS[irrigation]}`}
+                prediction={prediction}
+                series={series}
+              />
             </Grid>
           )}
         </Stack>
