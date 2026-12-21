@@ -27,7 +27,7 @@ export const MAIN_LINKS: NavLink[] = onlyAvailable([
   { label: "Dashboard", href: "/dashboard", available: false },
   { label: "Data", href: "/data", available: true },
   { label: "Estimation", href: "/prediction", available: true },
-  { label: "Visualizations", href: "/visualizations", available: false },
+  { label: "Visualizations", href: "/visualizations", available: true },
 ])
 
 export const ANALYSIS_GUIDE_LABEL = "Analysis & Guide"
@@ -65,7 +65,7 @@ export const FOOTER_COLUMNS: FooterColumn[] = [
       { label: "Dashboard", href: "/dashboard", available: false },
       { label: "Production Data", href: "/data", available: true },
       { label: "Estimation", href: "/prediction", available: true },
-      { label: "Visualizations", href: "/visualizations", available: false },
+      { label: "Visualizations", href: "/visualizations", available: true },
     ]),
   },
   {
