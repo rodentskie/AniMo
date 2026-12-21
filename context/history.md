@@ -171,3 +171,9 @@
   - `Footer` (server): 4 columns, governance text uses `app_settings.organizationName` (fallback "this deployment"); `AppShell` is now async and reads the settings
   - `FloatingActions`: back-to-top after 400px scroll (`zIndex="banner"`); the Interactive Tour pill is deferred to spec 20
   - Home search uses `SEARCHABLE_LINKS` and also matches the href ("prediction" finds Estimation)
+- Home Page: Study Locations (**Dec 21, 2026**) - "Study Locations" section on the home page from UI spec 04, built from real `production_records` data
+  - `src/lib/location-summary.ts` (`server-only`): `getLocationSummaries()` runs one raw query (yearly totals CTE + `DISTINCT ON` latest year + window average) starting from active `locations`, so locations without records are listed with nulls and `recordCount` 0; sums cast to `float8` so no `Decimal` reaches the client
+  - `StudyLocations` (client): selectable cards (`aria-pressed`, 2px forest border when selected), 3/2/1 columns, first 6 + "View all in Data →"; selected panel with Latest Output, Average Annual, Latest Irrigated, Latest Non-irrigated and "Computed from N production records."; empty state when there are no active locations
+  - Links use `?location=<id>` (what `/data` and `/prediction` already read), not `?locationId=`; "Open in Dashboard" falls back to `/data` via `DASHBOARD_LINK`; "Run Estimation" needs `prediction:Read`
+  - Section shown only with `dataset:Read`
+  - 3 generic CC BY 3.0 rice-field photos (Andrew Martin, Wikimedia Commons) in `public/images/locations/`, credited in the README; real per-location photos and the map come in spec 18
