@@ -21,8 +21,8 @@ export function HistoricalProductionChart({ locationName, data }: HistoricalProd
   const chart = useChart({
     data,
     series: [
-      { name: "irrigated", label: IRRIGATION_LABELS.IRRIGATED, color: "brand.solid" },
-      { name: "nonIrrigated", label: IRRIGATION_LABELS.NON_IRRIGATED, color: "orange.solid" },
+      { name: "irrigated", label: IRRIGATION_LABELS.IRRIGATED, color: "chart.irrigated" },
+      { name: "nonIrrigated", label: IRRIGATION_LABELS.NON_IRRIGATED, color: "chart.nonIrrigated" },
     ],
   })
 
@@ -38,7 +38,7 @@ export function HistoricalProductionChart({ locationName, data }: HistoricalProd
         ) : (
           <Chart.Root maxH="md" chart={chart}>
             <LineChart responsive data={chart.data} margin={{ left: 0, right: 16 }}>
-              <CartesianGrid stroke={chart.color("border.muted")} vertical={false} />
+              <CartesianGrid stroke={chart.color("border.subtle")} vertical={false} />
               <XAxis
                 dataKey={chart.key("year")}
                 axisLine={false}

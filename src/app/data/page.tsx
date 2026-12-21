@@ -1,4 +1,4 @@
-import { Card, Container, Grid, Heading, Link, Stack, Text } from "@chakra-ui/react"
+import { Breadcrumb, Card, Container, Grid, Heading, Link, Stack, Text } from "@chakra-ui/react"
 import type { Metadata } from "next"
 import NextLink from "next/link"
 import { HistoricalDataForm } from "@/components/data/HistoricalDataForm"
@@ -75,6 +75,32 @@ function toChartData(records: ProductionRecordRow[]): ProductionChartPoint[] {
   return [...byYear.values()].sort((a, b) => a.year - b.year)
 }
 
+function DataPageHeader() {
+  return (
+    <Stack gap="3">
+      <Breadcrumb.Root size="sm">
+        <Breadcrumb.List>
+          <Breadcrumb.Item>
+            <Breadcrumb.Link asChild>
+              <NextLink href="/">Home</NextLink>
+            </Breadcrumb.Link>
+          </Breadcrumb.Item>
+          <Breadcrumb.Separator>/</Breadcrumb.Separator>
+          <Breadcrumb.Item>
+            <Breadcrumb.CurrentLink>Rice Production Data</Breadcrumb.CurrentLink>
+          </Breadcrumb.Item>
+        </Breadcrumb.List>
+      </Breadcrumb.Root>
+      <Stack gap="1">
+        <Heading as="h1" size={{ base: "2xl", md: "3xl" }} color="fg.heading">
+          Historical Rice Production Data
+        </Heading>
+        <Text color="fg.muted">Inspect, search, sort, and export annual metric-ton records.</Text>
+      </Stack>
+    </Stack>
+  )
+}
+
 function NoLocationsCard({ canAddLocation }: { canAddLocation: boolean }) {
   return (
     <Card.Root>
@@ -113,34 +139,23 @@ export default async function DataPage({ searchParams }: DataPageProps) {
     <AppShell user={user}>
       <Container maxW="7xl" px={{ base: "4", md: "8" }} py={{ base: "8", md: "12" }}>
         <Stack gap="6">
-          <Heading as="h1" size="2xl">
-            Data
-          </Heading>
-          <Grid templateColumns={{ base: "1fr", lg: "minmax(0, 28rem) 1fr" }} gap="6">
-            <Stack gap="6">
-              {!selected ? (
-                <NoLocationsCard canAddLocation={can(user, "location:Create")} />
-              ) : (
-                <>
-                  {canCreate ? (
-                    <HistoricalDataForm
-                      locations={locations}
-                      selectedLocationId={selected.value}
-                      headerAction={importButton}
-                    />
-                  ) : (
-                    <ReadOnlyDataCard
-                      locations={locations}
-                      selectedLocationId={selected.value}
-                      headerAction={importButton}
-                    />
-                  )}
-                  <ProductionRecordsTable locationName={selected.label} records={records} {...permissions} />
-                </>
-              )}
-            </Stack>
-            {selected && <HistoricalProductionChart locationName={selected.label} data={toChartData(records)} />}
-          </Grid>
+          <DataPageHeader />
+          {!selected ? (
+            <NoLocationsCard canAddLocation={can(user, "location:Create")} />
+          ) : (
+            <>
+              <Grid templateColumns={{ base: "1fr", lg: "minmax(0, 28rem) 1fr" }} gap="6" alignItems="start">
+                {canCreate ? (
+                  <HistoricalDataForm locations={locations} selectedLocationId={selected.value} headerAction={importButton} />
+                ) : (
+                  <ReadOnlyDataCard locations={locations} selectedLocationId={selected.value} headerAction={importButton} />
+                )}
+                <HistoricalProductionChart locationName={selected.label} data={toChartData(records)} />
+              </Grid>
+              {/* Keyed by location so filters and paging reset when the location changes. */}
+              <ProductionRecordsTable key={selected.value} locationName={selected.label} records={records} {...permissions} />
+            </>
+          )}
           <RecentImportsTable uploads={recentImports} />
         </Stack>
       </Container>

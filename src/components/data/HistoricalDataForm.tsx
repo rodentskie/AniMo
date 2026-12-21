@@ -1,7 +1,7 @@
 "use client"
 
 import { Button, Card, Field, HStack, Input, Stack } from "@chakra-ui/react"
-import { useState, useTransition, type FormEvent, type ReactNode } from "react"
+import { useEffect, useRef, useState, useTransition, type FormEvent, type ReactNode } from "react"
 import { z } from "zod"
 import { saveProductionRecord } from "@/actions/production"
 import { IrrigationRadioGroup } from "@/components/data/IrrigationRadioGroup"
@@ -24,6 +24,16 @@ export function HistoricalDataForm({ locations, selectedLocationId, headerAction
   const { values, editingId, resetCount, setField, reset } = useProductionFormStore()
   const [fieldErrors, setFieldErrors] = useState<FieldErrors>({})
   const [isPending, startTransition] = useTransition()
+  const cardRef = useRef<HTMLDivElement>(null)
+  const yearRef = useRef<HTMLInputElement>(null)
+
+  // Edit is clicked in the records table below, so bring the form into view.
+  useEffect(() => {
+    if (!editingId) return
+    const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches
+    cardRef.current?.scrollIntoView({ behavior: reduceMotion ? "auto" : "smooth", block: "start" })
+    yearRef.current?.focus({ preventScroll: true })
+  }, [editingId])
 
   function handleLocationChange(locationId: string) {
     reset()
@@ -58,7 +68,7 @@ export function HistoricalDataForm({ locations, selectedLocationId, headerAction
   }
 
   return (
-    <Card.Root>
+    <Card.Root ref={cardRef} scrollMarginTop="24">
       <Card.Header>
         <HStack justify="space-between" gap="2" wrap="wrap">
           <Card.Title>Historical Data Input</Card.Title>
@@ -81,6 +91,7 @@ export function HistoricalDataForm({ locations, selectedLocationId, headerAction
                 <Field.RequiredIndicator />
               </Field.Label>
               <Input
+                ref={yearRef}
                 name="year"
                 type="number"
                 inputMode="numeric"

@@ -24,10 +24,10 @@ export function RecentImportsTable({ uploads }: RecentImportsTableProps) {
         {uploads.length === 0 ? (
           <Text color="fg.muted">No files imported yet.</Text>
         ) : (
-          <Table.ScrollArea borderWidth="1px" rounded="md">
+          <Table.ScrollArea borderWidth="1px" borderColor="border.subtle" rounded="lg">
             <Table.Root size="sm">
               <Table.Header>
-                <Table.Row>
+                <Table.Row bg="bg.subtle">
                   <Table.ColumnHeader>File</Table.ColumnHeader>
                   <Table.ColumnHeader>Uploaded by</Table.ColumnHeader>
                   <Table.ColumnHeader>Date</Table.ColumnHeader>

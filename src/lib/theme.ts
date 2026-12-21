@@ -30,6 +30,8 @@ interface PresetDefinition {
   bg: Record<"DEFAULT" | "canvas" | "surface" | "panel" | "subtle" | "muted" | "emphasized", ModeValue>
   fg: Record<"DEFAULT" | "muted" | "heading", ModeValue>
   border: Record<"DEFAULT" | "subtle", ModeValue>
+  // Series colors shared by the production charts.
+  chart: Record<"irrigated" | "nonIrrigated", ModeValue>
 }
 
 const STEPS: Step[] = ["50", "100", "200", "300", "400", "500", "600", "700", "800", "900", "950"]
@@ -142,6 +144,10 @@ const FOREST_GOLD: PresetDefinition = {
     DEFAULT: { light: "#E7E3D8", dark: "#2E5040" },
     subtle: { light: "#E7E3D8", dark: "#2E5040" },
   },
+  chart: {
+    irrigated: { light: ref("brand.700"), dark: ref("brand.300") },
+    nonIrrigated: { light: ref("accent.500"), dark: ref("accent.400") },
+  },
 }
 
 // Today's AniMo look: Chakra's green palette on neutral backgrounds, no gold accent.
@@ -184,6 +190,11 @@ const CLASSIC: PresetDefinition = {
   border: {
     DEFAULT: { light: ref("gray.200"), dark: ref("gray.800") },
     subtle: { light: ref("gray.100"), dark: ref("gray.900") },
+  },
+  // Classic has no gold accent, so non-irrigated keeps the original orange.
+  chart: {
+    irrigated: { light: ref("green.600"), dark: ref("green.400") },
+    nonIrrigated: { light: ref("orange.500"), dark: ref("orange.400") },
   },
 }
 
@@ -265,6 +276,7 @@ function buildSystem(preset: PresetDefinition): SystemContext {
           bg: toSemantic(preset.bg),
           fg: toSemantic(preset.fg),
           border: toSemantic(preset.border),
+          chart: toSemantic(preset.chart),
         },
       },
       textStyles,

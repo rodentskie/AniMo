@@ -177,3 +177,10 @@
   - Links use `?location=<id>` (what `/data` and `/prediction` already read), not `?locationId=`; "Open in Dashboard" falls back to `/data` via `DASHBOARD_LINK`; "Run Estimation" needs `prediction:Read`
   - Section shown only with `dataset:Read`
   - 3 generic CC BY 3.0 rice-field photos (Andrew Martin, Wikimedia Commons) in `public/images/locations/`, credited in the README; real per-location photos and the map come in spec 18
+- Data Page Restyle (**Dec 21, 2026**) - `/data` gets the prototype's look from UI spec 05: breadcrumb header, filter/sort toolbar, paginated records table and CSV download, all client-side on the rows already loaded
+  - Header "Home / Rice Production Data", "Historical Rice Production Data" and subtitle; form and chart side by side, records table full width below; admin actions keep their IAM checks, no "Claim Admin Access"
+  - `RecordsToolbar`: search (location label and year), irrigation select (All / Irrigated / Non-Irrigated), `⇅` reverse toggle + sort select (year or production, both directions), **Download CSV** (disabled when nothing matches)
+  - `ProductionRecordsTable` (now client): "Showing X of Y matching records", rows per page 15/30/50, Chakra `Pagination`, "No records match your filters."; filter changes reset to page 1, the page is clamped after a delete, and the table is keyed by location so filters reset on location change
+  - Filter/sort logic in `src/lib/production-records-view.ts`; shared `src/lib/csv-export.ts` (Papaparse `unparse` with `escapeFormulae`, UTF-8 BOM, Blob download) for specs 07 and 09; file name `animo-production-<location-slug>-<yyyy-mm-dd>.csv`, columns `year,location,irrigation,production_mt`
+  - New `chart.irrigated` / `chart.nonIrrigated` semantic tokens per preset (forest/gold in Forest & Gold; green/orange in Classic, which has no gold accent)
+  - Editing a record scrolls the form into view (clear of the sticky navbar) and focuses Year, since the table is no longer next to the form
