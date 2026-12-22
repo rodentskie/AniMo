@@ -24,7 +24,7 @@ const availableOrNull = (link: NavLink): NavLink | null => (link.available ? lin
 
 export const MAIN_LINKS: NavLink[] = onlyAvailable([
   { label: "Home", href: "/", available: true },
-  { label: "Dashboard", href: "/dashboard", available: false },
+  { label: "Dashboard", href: "/dashboard", available: true },
   { label: "Data", href: "/data", available: true },
   { label: "Estimation", href: "/prediction", available: true },
   { label: "Visualizations", href: "/visualizations", available: true },
@@ -44,7 +44,7 @@ export const ANALYSIS_GUIDE_ITEMS: NavDropdownItem[] = onlyAvailable([
 // Opens the guided tour once spec 20 ships; until then it links to the User Guide.
 export const GET_STARTED_LINK = availableOrNull({ label: "Get Started", href: "/guide", available: false })
 
-export const DASHBOARD_LINK = availableOrNull({ label: "Dashboard", href: "/dashboard", available: false })
+export const DASHBOARD_LINK = availableOrNull({ label: "Dashboard", href: "/dashboard", available: true })
 export const USER_GUIDE_LINK = availableOrNull({ label: "User Guide", href: "/guide", available: false })
 
 // The guided tour ships with spec 20; until then its buttons are hidden.
@@ -62,7 +62,7 @@ export const FOOTER_COLUMNS: FooterColumn[] = [
   {
     title: "Platform Navigation",
     links: onlyAvailable([
-      { label: "Dashboard", href: "/dashboard", available: false },
+      { label: "Dashboard", href: "/dashboard", available: true },
       { label: "Production Data", href: "/data", available: true },
       { label: "Estimation", href: "/prediction", available: true },
       { label: "Visualizations", href: "/visualizations", available: true },

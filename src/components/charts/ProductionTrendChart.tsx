@@ -2,7 +2,7 @@
 
 import { Chart, useChart } from "@chakra-ui/charts"
 import { SegmentGroup } from "@chakra-ui/react"
-import { useRef } from "react"
+import { useRef, useState } from "react"
 import { Area, Brush, CartesianGrid, ComposedChart, Legend, Line, Tooltip, XAxis, YAxis } from "recharts"
 import { ChartCard, EmptyChart } from "@/components/charts/ChartCard"
 import { ChartExportButtons } from "@/components/charts/ChartExportButtons"
@@ -13,8 +13,9 @@ interface ProductionTrendChartProps {
   number?: number
   subtitle: string
   data: YearTotal[]
-  chartType: TrendChartType
-  onChartTypeChange: (type: TrendChartType) => void
+  // Pass both to control the line/area toggle; leave both out to let the chart keep it.
+  chartType?: TrendChartType
+  onChartTypeChange?: (type: TrendChartType) => void
   // Changing it remounts the chart, which resets the brush zoom.
   zoomKey?: string | number
 }
@@ -92,6 +93,9 @@ function TrendPlot({ data, chartType }: { data: YearTotal[]; chartType: TrendCha
 
 export function ProductionTrendChart({ number, subtitle, data, chartType, onChartTypeChange, zoomKey }: ProductionTrendChartProps) {
   const bodyRef = useRef<HTMLDivElement>(null)
+  const [ownChartType, setOwnChartType] = useState<TrendChartType>("line")
+  const type = chartType ?? ownChartType
+  const setType = onChartTypeChange ?? setOwnChartType
   const getCsv = () => ({ header: ["Year", "Production (MT)"], rows: data.map((point) => [point.year, point.production]) })
   const plotKey = `${zoomKey ?? ""}-${data.length}-${data[0]?.year ?? ""}`
 
@@ -103,12 +107,12 @@ export function ProductionTrendChart({ number, subtitle, data, chartType, onChar
       bodyRef={bodyRef}
       actions={
         <>
-          <ChartTypeToggle value={chartType} onChange={onChartTypeChange} />
+          <ChartTypeToggle value={type} onChange={setType} />
           <ChartExportButtons slug="production-trend" targetRef={bodyRef} getCsv={getCsv} disabled={data.length === 0} />
         </>
       }
     >
-      {data.length === 0 ? <EmptyChart /> : <TrendPlot key={plotKey} data={data} chartType={chartType} />}
+      {data.length === 0 ? <EmptyChart /> : <TrendPlot key={plotKey} data={data} chartType={type} />}
     </ChartCard>
   )
 }

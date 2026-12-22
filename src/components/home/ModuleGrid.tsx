@@ -31,7 +31,7 @@ const MODULES: Module[] = [
     href: "/dashboard",
     icon: LuLayoutGrid,
     permission: "dashboard:Read",
-    available: false,
+    available: true,
   },
   {
     label: "Historical Rice Production Data",
@@ -60,7 +60,7 @@ const MODULES: Module[] = [
     href: "/visualizations",
     icon: LuChartColumn,
     permission: "dashboard:Read",
-    available: false,
+    available: true,
   },
   {
     label: "Model Evaluation",
