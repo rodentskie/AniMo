@@ -78,7 +78,7 @@ const MODULES: Module[] = [
     href: "/reports",
     icon: LuFileText,
     permission: "prediction:Read",
-    available: false,
+    available: true,
   },
 ]
 

@@ -207,3 +207,10 @@
   - Charts from spec 07: trend, irrigation comparison, year-over-year changes, then location comparison (all locations) or historical vs. estimated (one location; irrigated when the filter is "All"); empty states for no data and no matching records
   - `ProductionTrendChart` keeps its own Line/Area state when `chartType` / `onChartTypeChange` are left out
   - "Open in Dashboard" now uses `/dashboard?locationId=<id>`; the home "Data Visualization" module card is enabled too
+- Report Generator (**Dec 22, 2026**) - new read-only `/reports` page from UI spec 09, behind `prediction:Read`; Report Generator nav item and Reports module card enabled
+  - Series in the URL (`locationId`, `irrigation`), checked with Zod in `src/types/report.ts`; bad values fall back to the first active location and Irrigated
+  - Header card (hidden in print): "Home / Report Generator", "Report Generation & Downloads", **Print Report** (`window.print()`), **Export as CSV** (every historical record, then the estimates with 95% bounds, built in `src/lib/report.ts`), Location and Irrigation selects
+  - Printable "AniMo Analytical Report" (`ReportBody`): title and generation date, `ScopeTiles` (location, irrigation, `YYYY–YYYY (N yrs)`, `ARIMA(p, d, q)`), `ForecastChart` over the full history via `historicalVsEstimated`, estimate table and sentence, outlook and planting recommendation, model evaluation, footer
+  - Reads only the latest saved prediction and the latest evaluation for that prediction's model; Model Evaluation also needs `evaluation:Read` (otherwise "You don't have access to evaluation results.")
+  - Print: `_print` hides the navbar, footer and back-to-top button; sections avoid page breaks; chart at a fixed 680px (fits A4 and Letter); `@page` 12mm margins and white paper in the theme's `globalCss`; `usePrintLightMode` swaps to light mode while printing
+  - `MetricCards` exports `metricItems`, so the report and Evaluation page format MAE / RMSE / MAPE the same way

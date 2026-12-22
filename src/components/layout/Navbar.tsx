@@ -44,6 +44,7 @@ export function Navbar({ user }: NavbarProps) {
       bg="bg/90"
       backdropFilter="blur(8px)"
       borderBottomWidth="1px"
+      _print={{ display: "none" }}
     >
       <Flex maxW="7xl" mx="auto" px={{ base: "4", md: "8" }} h="16" align="center" justify="space-between" gap="4">
         <NextLink href="/" aria-label="AniMo home">

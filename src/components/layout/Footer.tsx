@@ -35,7 +35,7 @@ export function Footer({ organizationName }: FooterProps) {
   const organization = organizationName ?? ORGANIZATION_FALLBACK
 
   return (
-    <Box as="footer" bg="brand.900" color="whiteAlpha.800" pt="12" pb={{ base: "20", md: "8" }}>
+    <Box as="footer" bg="brand.900" color="whiteAlpha.800" pt="12" pb={{ base: "20", md: "8" }} _print={{ display: "none" }}>
       <Container maxW="7xl" px={{ base: "4", md: "8" }}>
         <SimpleGrid columns={{ base: 1, md: 2, lg: 4 }} gap="10">
           <Stack gap="4">

@@ -18,7 +18,7 @@ export async function AppShell({ user, children }: AppShellProps) {
   }
 
   return (
-    <Flex direction="column" minH="100dvh" bg="bg">
+    <Flex direction="column" minH="100dvh" bg="bg" _print={{ bg: "white", minH: "auto" }}>
       <Navbar user={navUser} />
       <Box as="main" flex="1">
         {children}

@@ -1,0 +1,165 @@
+import { Button, Card, Container, EmptyState, Stack, Text } from "@chakra-ui/react"
+import type { Metadata } from "next"
+import type { ReactNode } from "react"
+import NextLink from "next/link"
+import { LuChartSpline } from "react-icons/lu"
+import { AppShell } from "@/components/layout/AppShell"
+import { ReportBody, type ReportEvaluation, type ReportPrediction } from "@/components/reports/ReportBody"
+import { ReportHeader } from "@/components/reports/ReportHeader"
+import { loadSeries, type Series } from "@/lib/arima/series"
+import { can, requirePermission } from "@/lib/guards"
+import { getLocationOptions } from "@/lib/page-options"
+import { prisma } from "@/lib/prisma"
+import { buildReportCsv, formatDatasetSummary } from "@/lib/report"
+import { historicalVsEstimated } from "@/lib/visualizations"
+import { IRRIGATION_LABELS, type Irrigation } from "@/types/production"
+import { reportParamsSchema } from "@/types/report"
+
+export const metadata: Metadata = {
+  title: "Report Generator",
+}
+
+interface ReportsPageProps {
+  searchParams: Promise<{ [key: string]: string | string[] | undefined }>
+}
+
+const GENERATED_AT_FORMAT = new Intl.DateTimeFormat("en-US", {
+  year: "numeric",
+  month: "short",
+  day: "numeric",
+  hour: "numeric",
+  minute: "2-digit",
+  timeZoneName: "short",
+})
+
+async function getLatestPrediction(locationId: string, irrigation: Irrigation) {
+  const prediction = await prisma.prediction.findFirst({
+    where: { locationId, irrigation },
+    orderBy: { createdAt: "desc" },
+    select: {
+      modelId: true,
+      lastActualYear: true,
+      outlook: true,
+      historicalAvg: true,
+      model: { select: { p: true, d: true, q: true } },
+      points: { orderBy: { year: "asc" }, select: { year: true, production: true, lowerBound: true, upperBound: true } },
+    },
+  })
+  if (!prediction) return null
+
+  const points = prediction.points.map((point) => ({
+    year: point.year,
+    production: point.production.toNumber(),
+    lowerBound: point.lowerBound?.toNumber() ?? null,
+    upperBound: point.upperBound?.toNumber() ?? null,
+  }))
+  const forecastAvg = points.reduce((sum, point) => sum + point.production, 0) / (points.length || 1)
+  const { modelId, lastActualYear, outlook, model } = prediction
+  const report: ReportPrediction = {
+    model,
+    lastActualYear,
+    outlook,
+    historicalAvg: prediction.historicalAvg.toNumber(),
+    forecastAvg,
+    points,
+  }
+  return { modelId, report }
+}
+
+// Evaluated with the model the estimate used, so the metrics describe the reported numbers.
+function getLatestEvaluation(modelId: string, locationId: string, irrigation: Irrigation): Promise<ReportEvaluation | null> {
+  return prisma.modelEvaluation.findFirst({
+    where: { modelId, locationId, irrigation },
+    orderBy: { evaluatedAt: "desc" },
+    select: { trainFrom: true, trainTo: true, testSize: true, mae: true, rmse: true, mape: true, evaluatedAt: true },
+  })
+}
+
+// The whole recorded history, then the saved estimate (same builder as the dashboard chart).
+function toChartData(locationId: string, irrigation: Irrigation, series: Series, prediction: ReportPrediction) {
+  const actuals = series.years.map((year, i) => ({ year, production: series.values[i] }))
+  const range = { from: series.years[0] ?? prediction.lastActualYear, to: prediction.lastActualYear }
+  return historicalVsEstimated(actuals, { locationId, irrigation, ...prediction }, range)
+}
+
+function MessageCard({ title, children }: { title: string; children: ReactNode }) {
+  return (
+    <Card.Root>
+      <EmptyState.Root>
+        <EmptyState.Content>
+          <EmptyState.Indicator color="brand.fg">
+            <LuChartSpline />
+          </EmptyState.Indicator>
+          <Stack gap="1" textAlign="center" align="center">
+            <EmptyState.Title>{title}</EmptyState.Title>
+            {children}
+          </Stack>
+        </EmptyState.Content>
+      </EmptyState.Root>
+    </Card.Root>
+  )
+}
+
+function NoEstimate({ locationId, irrigation, subtitle }: { locationId: string; irrigation: Irrigation; subtitle: string }) {
+  const href = `/prediction?${new URLSearchParams({ location: locationId, irrigation }).toString()}`
+  return (
+    <MessageCard title="Run an estimation first">
+      <EmptyState.Description>No estimation yet for {subtitle}.</EmptyState.Description>
+      <Button asChild mt="3" colorPalette="brand">
+        <NextLink href={href}>Go to Estimation</NextLink>
+      </Button>
+    </MessageCard>
+  )
+}
+
+export default async function ReportsPage({ searchParams }: ReportsPageProps) {
+  const user = await requirePermission("prediction:Read")
+  const { locationId, irrigation } = reportParamsSchema.parse(await searchParams)
+
+  const locations = await getLocationOptions()
+  const selected = locations.find((option) => option.value === locationId) ?? locations[0]
+  const [series, prediction] = selected
+    ? await Promise.all([loadSeries(selected.value, irrigation), getLatestPrediction(selected.value, irrigation)])
+    : [null, null]
+  // Metrics follow the Evaluation page's permission, not only the report's.
+  const canViewEvaluation = can(user, "evaluation:Read")
+  const evaluation =
+    selected && prediction && canViewEvaluation
+      ? await getLatestEvaluation(prediction.modelId, selected.value, irrigation)
+      : null
+  const csv = selected && series && prediction ? buildReportCsv(selected.label, irrigation, series, prediction.report.points) : null
+
+  return (
+    <AppShell user={user}>
+      <Container maxW="7xl" px={{ base: "4", md: "8" }} py={{ base: "8", md: "12" }} _print={{ maxW: "none", p: "0" }}>
+        <Stack gap="6">
+          <ReportHeader locations={locations} selectedLocationId={selected?.value ?? null} irrigation={irrigation} csv={csv} />
+          {!selected || !series ? (
+            <MessageCard title="No locations yet">
+              <Text textStyle="sm" color="fg.muted">
+                Add a location and its production data first.
+              </Text>
+            </MessageCard>
+          ) : !prediction ? (
+            <NoEstimate
+              locationId={selected.value}
+              irrigation={irrigation}
+              subtitle={`${selected.label} · ${IRRIGATION_LABELS[irrigation]}`}
+            />
+          ) : (
+            <ReportBody
+              generatedAt={GENERATED_AT_FORMAT.format(new Date())}
+              locationLabel={selected.label}
+              irrigationLabel={IRRIGATION_LABELS[irrigation]}
+              datasetSummary={formatDatasetSummary(series)}
+              prediction={prediction.report}
+              evaluation={evaluation}
+              canViewEvaluation={canViewEvaluation}
+              chartData={toChartData(selected.value, irrigation, series, prediction.report)}
+            />
+          )}
+        </Stack>
+      </Container>
+    </AppShell>
+  )
+}
