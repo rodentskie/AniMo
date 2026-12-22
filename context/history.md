@@ -214,3 +214,12 @@
   - Reads only the latest saved prediction and the latest evaluation for that prediction's model; Model Evaluation also needs `evaluation:Read` (otherwise "You don't have access to evaluation results.")
   - Print: `_print` hides the navbar, footer and back-to-top button; sections avoid page breaks; chart at a fixed 680px (fits A4 and Letter); `@page` 12mm margins and white paper in the theme's `globalCss`; `usePrintLightMode` swaps to light mode while printing
   - `MetricCards` exports `metricItems`, so the report and Evaluation page format MAE / RMSE / MAPE the same way
+- About, User Guide & Legal Pages (**Dec 22, 2026**) - new `/about`, `/guide`, `/privacy` and `/terms-of-use` pages and a `/terms` restyle from UI spec 10; About, User Guide, Get Started and legal footer links enabled
+  - Copy lives in typed content files (`about-content`, `guide-content`, `legal-content`); rich text is strings plus spans with a style (`strong` / `em` / `code`) and an optional `requires` or `unless` feature, resolved by `src/lib/content.ts`
+  - `src/lib/features.ts`: `seriesOptions`, `adf`, `paramModes`, `excel`, `pdf`, `contact`, `map`, `residuals` and `tour` (all off); later specs flip their flag so the copy never describes an unshipped feature. `GUIDED_TOUR_AVAILABLE` reads `FEATURES.tour`
+  - Placeholders: `{locations}` from active locations (`getActiveLocationNames`, moved to `src/lib/active-locations.ts`), `{organization}` / `{contactEmail}` from `app_settings` with the spec's fallbacks
+  - Shared `PageHeader` (breadcrumb, eyebrow, title, subtitle), `ContentSection` (numbered card with paragraphs and lists) and `RichTextView`
+  - Guide: client-side search over guide cards, FAQ and glossary terms with a "No results" state; cards renumbered after hidden ones are removed; FAQ `Accordion` with the first item open, reset when the results change
+  - Legal pages are the only public pages: the proxy matcher excludes `privacy$` and `terms-of-use$` (exact paths); `LegalPage` renders in `AppShell` when signed in, otherwise in the new minimal `PublicShell`, and reads only `app_settings`
+  - Login form: "By signing in, you agree to the Terms of Use and acknowledge the Privacy Policy." with same-tab links
+  - `TermCard` uses the module-card look (elevated card, mint icon tile, Montserrat title)

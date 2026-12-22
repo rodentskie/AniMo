@@ -1,21 +1,25 @@
-import { Card, Heading, HStack, Icon, Stack, Text } from "@chakra-ui/react"
+import { Card, Center, HStack, Icon, Stack } from "@chakra-ui/react"
 import type { Term } from "@/lib/terms"
 
 interface TermCardProps {
   term: Term
+  // h2 on the glossary page, h3 when nested under a section heading (User Guide search).
+  headingAs?: "h2" | "h3"
 }
 
-export function TermCard({ term }: TermCardProps) {
+export function TermCard({ term, headingAs = "h2" }: TermCardProps) {
   return (
-    <Card.Root minW="0" bg="brand.subtle" borderColor="brand.muted">
+    <Card.Root variant="elevated" size="md" minW="0" h="full">
       <Card.Body>
-        <HStack gap="5" align="center">
-          <Icon as={term.icon} boxSize={{ base: "12", md: "16" }} color="brand.fg" flexShrink="0" aria-hidden />
+        <HStack gap="4" align="start">
+          <Center boxSize="11" rounded="lg" bg="brand.subtle" color="brand.fg" flexShrink="0">
+            <Icon as={term.icon} boxSize="5" aria-hidden />
+          </Center>
           <Stack gap="1" minW="0">
-            <Heading as="h2" size="lg" color="brand.fg">
+            <Card.Title as={headingAs} fontFamily="heading" fontSize="lg" color="fg.heading">
               {term.term}
-            </Heading>
-            <Text color="fg.muted">{term.definition}</Text>
+            </Card.Title>
+            <Card.Description color="fg.muted">{term.definition}</Card.Description>
           </Stack>
         </HStack>
       </Card.Body>

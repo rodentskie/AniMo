@@ -1,12 +1,14 @@
 "use client"
 
-import { Button, Field, Heading, Input, Stack, Text } from "@chakra-ui/react"
+import { Button, Field, Heading, Input, Link as ChakraLink, Stack, Text } from "@chakra-ui/react"
 import { signIn } from "next-auth/react"
+import NextLink from "next/link"
 import { useRouter } from "next/navigation"
 import { useState, type FormEvent } from "react"
 import { z } from "zod"
 import { toaster } from "@/components/ui/toaster"
 import { Logo } from "@/components/layout/Logo"
+import { LEGAL_COPY } from "@/lib/legal-content"
 import { loginSchema } from "@/types/auth"
 
 type FieldErrors = Partial<Record<"email" | "password", string>>
@@ -15,6 +17,27 @@ const INVALID_CREDENTIALS_MESSAGE = "Invalid email or password"
 
 function getErrorMessage(error: string) {
   return error === "CredentialsSignin" ? INVALID_CREDENTIALS_MESSAGE : error
+}
+
+function LegalLink({ href, children }: { href: string; children: React.ReactNode }) {
+  return (
+    <ChakraLink asChild color="brand.fg" textDecoration="underline">
+      <NextLink href={href}>{children}</NextLink>
+    </ChakraLink>
+  )
+}
+
+function LegalNotice() {
+  const { before, terms, middle, privacy, after } = LEGAL_COPY.loginNotice
+  return (
+    <Text fontSize="xs" color="fg.muted">
+      {before}
+      <LegalLink href="/terms-of-use">{terms}</LegalLink>
+      {middle}
+      <LegalLink href="/privacy">{privacy}</LegalLink>
+      {after}
+    </Text>
+  )
 }
 
 export function LoginForm() {
@@ -75,9 +98,12 @@ export function LoginForm() {
           <Field.ErrorText>{fieldErrors.password}</Field.ErrorText>
         </Field.Root>
 
-        <Button type="submit" colorPalette="brand" loading={isPending} loadingText="Signing in">
-          Sign in
-        </Button>
+        <Stack gap="3">
+          <Button type="submit" colorPalette="brand" loading={isPending} loadingText="Signing in">
+            Sign in
+          </Button>
+          <LegalNotice />
+        </Stack>
       </form>
     </Stack>
   )
