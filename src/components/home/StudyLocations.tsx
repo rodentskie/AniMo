@@ -20,6 +20,7 @@ import NextImage from "next/image"
 import NextLink from "next/link"
 import { useState } from "react"
 import { LuArrowRight, LuMapPin } from "react-icons/lu"
+import { dashboardHref } from "@/lib/dashboard"
 import { DASHBOARD_LINK } from "@/lib/nav"
 import type { LocationSummary } from "@/types/location-summary"
 
@@ -102,7 +103,7 @@ interface SelectedLocationPanelProps {
 
 function SelectedLocationPanel({ location, canEstimate }: SelectedLocationPanelProps) {
   const area = subArea(location)
-  const dashboardHref = DASHBOARD_LINK?.href ?? "/data"
+  const openHref = DASHBOARD_LINK ? dashboardHref({ locationId: location.id }) : withLocation("/data", location.id)
 
   return (
     <Card.Root variant="elevated" mt="8" aria-live="polite">
@@ -129,7 +130,7 @@ function SelectedLocationPanel({ location, canEstimate }: SelectedLocationPanelP
         <Flex direction={{ base: "column", sm: "row" }} justify="space-between" align={{ base: "start", sm: "center" }} gap="4">
           <HStack gap="3" wrap="wrap">
             <Button asChild variant="solid">
-              <NextLink href={withLocation(dashboardHref, location.id)}>Open in Dashboard</NextLink>
+              <NextLink href={openHref}>Open in Dashboard</NextLink>
             </Button>
             {canEstimate && (
               <Button asChild variant="outline">
