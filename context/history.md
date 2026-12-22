@@ -199,3 +199,11 @@
   - Shared `src/components/charts/`: `ChartCard` (numbered title, subtitle, action slot) and `ChartExportButtons` (PNG renders the chart SVG with resolved theme colors at 2×; CSV via `csv-export`; `animo-<chart>-<yyyy-mm-dd>`), reusable by specs 08 and 09
   - Charts: production trend (Line/Area toggle, Recharts `Brush` zoom), `HistoricalVsEstimatedChart` (reuses `ForecastChart`, Re-run Estimation → `/prediction?location=…&irrigation=…`, empty state), location comparison, irrigation comparison bars (only the filtered statuses), year-over-year changes (forest up, red down)
   - Data shaping in `src/lib/visualizations.ts`, number formats in `src/lib/chart-format.ts` (`k` ticks, full "MT" tooltips), PNG export in `src/lib/chart-png.ts`
+- Dashboard Page (**Dec 22, 2026**) - new read-only `/dashboard` page from UI spec 08, behind `dashboard:Read`; Dashboard nav, footer, module card, "Explore Dashboard" and "Open in Dashboard" links enabled
+  - Filters live in the URL (`locationId`, `from`, `to`, `irrigation`), each checked with its own Zod schema; a bad value falls back to its default (all locations, full year range, All), and a start year after the end year resets both
+  - One `production_records` query for active locations; the year bounds come from it and the filters are applied in memory (`filterDashboardRecords`), so Historical vs. Estimated still joins the last actual year when it is outside the range
+  - `DashboardFilters` (client): Location (incl. "All locations"), Start/End Year, Irrigation Status, **Apply Filters** (`router.push` in a transition) and **Reset** (ghost); remounted when the URL filters change
+  - Six `KpiCard`s (1/2/3 columns) from `computeKpis()` in `src/lib/dashboard.ts`: Latest Output, Total Production, Average Annual, Peak Year, Irrigated Share, Records
+  - Charts from spec 07: trend, irrigation comparison, year-over-year changes, then location comparison (all locations) or historical vs. estimated (one location; irrigated when the filter is "All"); empty states for no data and no matching records
+  - `ProductionTrendChart` keeps its own Line/Area state when `chartType` / `onChartTypeChange` are left out
+  - "Open in Dashboard" now uses `/dashboard?locationId=<id>`; the home "Data Visualization" module card is enabled too
