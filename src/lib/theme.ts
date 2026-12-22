@@ -257,7 +257,10 @@ const headingRecipe = defineRecipe({
 function buildSystem(preset: PresetDefinition): SystemContext {
   const config = defineConfig({
     globalCss: {
-      html: { colorPalette: "brand" },
+      // Printing (e.g. the report): small page margins, white paper, and exact colors for tiles and badges.
+      "@page": { margin: "12mm" },
+      html: { colorPalette: "brand", _print: { bg: "white", printColorAdjust: "exact" } },
+      body: { _print: { bg: "white" } },
     },
     theme: {
       tokens: {

@@ -38,6 +38,7 @@ export function FloatingActions() {
       color="fg.heading"
       borderColor="border"
       boxShadow="md"
+      _print={{ display: "none" }}
       onClick={() => window.scrollTo({ top: 0, behavior: "smooth" })}
     >
       <LuArrowUp />
