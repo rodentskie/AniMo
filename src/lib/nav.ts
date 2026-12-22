@@ -1,5 +1,6 @@
 import type { IconType } from "react-icons"
 import { LuSettings } from "react-icons/lu"
+import { FEATURES } from "@/lib/features"
 
 export interface NavLink {
   label: string
@@ -36,19 +37,19 @@ export const ANALYSIS_GUIDE_ITEMS: NavDropdownItem[] = onlyAvailable([
   { label: "Model Evaluation", subtitle: "MAE, RMSE, MAPE & user feedback", href: "/evaluation", available: true },
   { label: "Results & Interpretation", subtitle: "Plain-language ARIMA insights", href: "/interpretation", available: false },
   { label: "Report Generator", subtitle: "Printable report & CSV", href: "/reports", available: true },
-  { label: "About AniMo", subtitle: "Objectives, methodology & scope", href: "/about", available: false },
-  { label: "User Guide", subtitle: "Tutorials, terms & FAQ search", href: "/guide", available: false },
+  { label: "About AniMo", subtitle: "Objectives, methodology & scope", href: "/about", available: true },
+  { label: "User Guide", subtitle: "Tutorials, terms & FAQ search", href: "/guide", available: true },
   { label: "Definition of Terms", subtitle: "Glossary of key terms", href: "/terms", available: true },
 ])
 
 // Opens the guided tour once spec 20 ships; until then it links to the User Guide.
-export const GET_STARTED_LINK = availableOrNull({ label: "Get Started", href: "/guide", available: false })
+export const GET_STARTED_LINK = availableOrNull({ label: "Get Started", href: "/guide", available: true })
 
 export const DASHBOARD_LINK = availableOrNull({ label: "Dashboard", href: "/dashboard", available: true })
-export const USER_GUIDE_LINK = availableOrNull({ label: "User Guide", href: "/guide", available: false })
+export const USER_GUIDE_LINK = availableOrNull({ label: "User Guide", href: "/guide", available: true })
 
 // The guided tour ships with spec 20; until then its buttons are hidden.
-export const GUIDED_TOUR_AVAILABLE = false
+export const GUIDED_TOUR_AVAILABLE = FEATURES.tour
 
 // In-page anchor for the home page's "How AniMo Works" section.
 export const PIPELINE_SECTION_ID = "how-it-works"
@@ -71,16 +72,16 @@ export const FOOTER_COLUMNS: FooterColumn[] = [
   {
     title: "Research & Support",
     links: onlyAvailable([
-      { label: "About AniMo & Methodology", href: "/about", available: false },
+      { label: "About AniMo & Methodology", href: "/about", available: true },
       { label: "Model Evaluation", href: "/evaluation", available: true },
-      { label: "User Guide & FAQ", href: "/guide", available: false },
+      { label: "User Guide & FAQ", href: "/guide", available: true },
     ]),
   },
 ]
 
 export const LEGAL_LINKS: NavLink[] = onlyAvailable([
-  { label: "Privacy Policy", href: "/privacy", available: false },
-  { label: "Terms of Use", href: "/terms-of-use", available: false },
+  { label: "Privacy Policy", href: "/privacy", available: true },
+  { label: "Terms of Use", href: "/terms-of-use", available: true },
 ])
 
 export const USER_MENU_ITEMS: UserMenuItem[] = [{ label: "Settings", href: "/settings", icon: LuSettings }]
