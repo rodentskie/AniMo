@@ -37,7 +37,7 @@ export async function UserFeedbackSection({ userId, canRead, canSubmit }: UserFe
 
   return (
     <Stack gap="4">
-      <Heading as="h2" size="lg">
+      <Heading as="h2" size="lg" color="fg.heading">
         User Feedback
       </Heading>
       <Grid templateColumns={{ base: "1fr", lg: averages && canSubmit ? "repeat(2, minmax(0, 1fr))" : "1fr" }} gap="6">

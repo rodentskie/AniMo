@@ -50,8 +50,8 @@ export function EvaluationControls({
   return (
     <Card.Root alignSelf="start">
       <Card.Header>
-        <Card.Title>Model Evaluation</Card.Title>
-        <Card.Description>Check the model&apos;s performance using MAE, RMSE, and MAPE.</Card.Description>
+        <Card.Title>Evaluation Setup</Card.Title>
+        <Card.Description>Hold out the last years and compare the model&apos;s estimates with the actual values.</Card.Description>
       </Card.Header>
       <Card.Body>
         <Stack gap="4">
@@ -68,9 +68,14 @@ export function EvaluationControls({
           />
           {canRun && <TestSizeSelect value={testSize} disabled={isPending} onChange={setTestSize} />}
           {modelLabel ? (
-            <Text textStyle="sm" color="fg.muted">
-              Model: {modelLabel}
-            </Text>
+            <Stack gap="0.5" bg="bg.subtle" borderWidth="1px" borderColor="border.subtle" rounded="lg" px="3" py="2">
+              <Text textStyle="xs" color="fg.muted">
+                Active model
+              </Text>
+              <Text fontFamily="mono" fontWeight="semibold" color="fg.heading">
+                {modelLabel}
+              </Text>
+            </Stack>
           ) : (
             <Text textStyle="sm" color="fg.warning">
               No active model. Ask an admin to set one in Settings.

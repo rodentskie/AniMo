@@ -14,9 +14,9 @@ const SIGNED_FORMAT = new Intl.NumberFormat("en-US", {
 
 export function EvaluationTable({ points }: EvaluationTableProps) {
   return (
-    <Table.ScrollArea borderWidth="1px" rounded="md">
-      <Table.Root size="sm">
-        <Table.Header>
+    <Table.ScrollArea borderWidth="1px" borderColor="border.subtle" rounded="lg" bg="bg.panel">
+      <Table.Root size="sm" interactive>
+        <Table.Header bg="bg.subtle">
           <Table.Row>
             <Table.ColumnHeader>Year</Table.ColumnHeader>
             <Table.ColumnHeader textAlign="end">Actual (MT)</Table.ColumnHeader>
@@ -27,10 +27,10 @@ export function EvaluationTable({ points }: EvaluationTableProps) {
         <Table.Body>
           {points.map((point) => (
             <Table.Row key={point.year}>
-              <Table.Cell>{point.year}</Table.Cell>
-              <Table.Cell textAlign="end">{FORMAT.format(point.actual)}</Table.Cell>
-              <Table.Cell textAlign="end">{FORMAT.format(point.predicted)}</Table.Cell>
-              <Table.Cell textAlign="end">{SIGNED_FORMAT.format(point.predicted - point.actual)}</Table.Cell>
+              <Table.Cell fontWeight="semibold">{point.year}</Table.Cell>
+              <Table.Cell textAlign="end" fontFamily="mono" whiteSpace="nowrap">{FORMAT.format(point.actual)}</Table.Cell>
+              <Table.Cell textAlign="end" fontFamily="mono" whiteSpace="nowrap">{FORMAT.format(point.predicted)}</Table.Cell>
+              <Table.Cell textAlign="end" fontFamily="mono" whiteSpace="nowrap">{SIGNED_FORMAT.format(point.predicted - point.actual)}</Table.Cell>
             </Table.Row>
           ))}
         </Table.Body>
