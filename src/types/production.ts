@@ -11,6 +11,17 @@ export const IRRIGATION_LABELS: Record<Irrigation, string> = {
   NON_IRRIGATED: "Non-Irrigated",
 };
 
+// A modelled series. COMBINED is the per-year sum of both statuses; a record is never COMBINED.
+export const SERIES_IRRIGATIONS = [...IRRIGATION_STATUSES, "COMBINED"] as const;
+export type SeriesIrrigation = (typeof SERIES_IRRIGATIONS)[number];
+
+export const SERIES_LABELS: Record<SeriesIrrigation, string> = {
+  ...IRRIGATION_LABELS,
+  COMBINED: "Combined Total (Irrigated + Non-irrigated)",
+};
+
+export const seriesIrrigationSchema = z.enum(SERIES_IRRIGATIONS, { error: "Select an irrigation status" });
+
 const currentYear = () => new Date().getFullYear();
 
 // Form values arrive as strings; an empty string means "missing", not 0.

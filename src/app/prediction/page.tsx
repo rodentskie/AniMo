@@ -9,7 +9,7 @@ import { ForecastTable } from "@/components/prediction/ForecastTable"
 import { PlantingDecisionCard } from "@/components/prediction/PlantingDecisionCard"
 import { PredictionControls } from "@/components/prediction/PredictionControls"
 import { ProductionOutlookCard } from "@/components/prediction/ProductionOutlookCard"
-import { loadSeries, validateSeries, type Series } from "@/lib/arima/series"
+import { loadSeries, type Series } from "@/lib/arima/series"
 import { can, requirePermission } from "@/lib/guards"
 import { interpretationSegments, OUTLOOK_NOTE } from "@/lib/outlook-text"
 import { formatModelLabel, getActiveModel, getLocationOptions } from "@/lib/page-options"
@@ -20,7 +20,7 @@ import {
   type ForecastChartPoint,
   type ForecastPointRow,
 } from "@/types/prediction"
-import { IRRIGATION_LABELS, irrigationSchema, type Irrigation } from "@/types/production"
+import { SERIES_LABELS, seriesIrrigationSchema, type SeriesIrrigation } from "@/types/production"
 
 export const metadata: Metadata = {
   title: "Estimation",
@@ -35,11 +35,12 @@ async function getActiveModelOrder(): Promise<ModelOrder | null> {
   return model ? { p: model.p, d: model.d, q: model.q } : null
 }
 
-async function getLatestPrediction(locationId: string, irrigation: Irrigation) {
+async function getLatestPrediction(locationId: string, irrigation: SeriesIrrigation) {
   const prediction = await prisma.prediction.findFirst({
     where: { locationId, irrigation },
     orderBy: { createdAt: "desc" },
     select: {
+      firstActualYear: true,
       lastActualYear: true,
       createdAt: true,
       outlook: true,
@@ -60,11 +61,18 @@ async function getLatestPrediction(locationId: string, irrigation: Irrigation) {
   return { ...prediction, historicalAvg: prediction.historicalAvg.toNumber(), forecastAvg, points }
 }
 
+interface FittedYears {
+  firstActualYear: number | null
+  lastActualYear: number
+}
+
+// Only the years the model was fitted on (all earlier years for rows saved before year ranges).
 // The forecast line and band start at the last actual point, so they join the actual line.
-function toChartData(series: Series, lastActualYear: number, points: ForecastPointRow[]): ForecastChartPoint[] {
+function toChartData(series: Series, fitted: FittedYears, points: ForecastPointRow[]): ForecastChartPoint[] {
+  const { firstActualYear, lastActualYear } = fitted
   const actuals = series.years
     .map((year, i) => ({ year, production: series.values[i] }))
-    .filter((point) => point.year <= lastActualYear)
+    .filter((point) => point.year <= lastActualYear && (firstActualYear === null || point.year >= firstActualYear))
     .slice(-CHART_ACTUAL_YEARS)
 
   const data: ForecastChartPoint[] = actuals.map(({ year, production }) => ({
@@ -173,7 +181,7 @@ function ForecastCard({ subtitle, prediction, series }: { subtitle: string; pred
       <Card.Body>
         <Stack gap="5">
           <ForecastChart
-            data={toChartData(series, prediction.lastActualYear, prediction.points)}
+            data={toChartData(series, prediction, prediction.points)}
             lastActualYear={prediction.lastActualYear}
           />
           <Interpretation prediction={prediction} />
@@ -233,15 +241,14 @@ function Results({ subtitle, prediction, series }: { subtitle: string; predictio
 export default async function PredictionPage({ searchParams }: PredictionPageProps) {
   const user = await requirePermission("prediction:Read")
   const params = await searchParams
-  const irrigationParam = irrigationSchema.safeParse(params.irrigation)
-  const irrigation: Irrigation = irrigationParam.success ? irrigationParam.data : "IRRIGATED"
+  const irrigationParam = seriesIrrigationSchema.safeParse(params.irrigation)
+  const irrigation: SeriesIrrigation = irrigationParam.success ? irrigationParam.data : "IRRIGATED"
 
   const [locations, model] = await Promise.all([getLocationOptions(), getActiveModelOrder()])
   const selected = locations.find((option) => option.value === params.location) ?? locations[0]
   const [series, prediction] = selected
     ? await Promise.all([loadSeries(selected.value, irrigation), getLatestPrediction(selected.value, irrigation)])
     : [null, null]
-  const validation = series ? validateSeries(series) : null
 
   return (
     <AppShell user={user}>
@@ -253,16 +260,18 @@ export default async function PredictionPage({ searchParams }: PredictionPagePro
           ) : (
             <Grid templateColumns={{ base: "1fr", lg: "minmax(0, 1fr) minmax(0, 2fr)" }} gap="6" alignItems="start">
               <PredictionControls
+                key={`${selected.value}:${irrigation}`}
                 locations={locations}
                 selectedLocationId={selected.value}
                 irrigation={irrigation}
                 model={model}
-                seriesError={validation && !validation.ok ? validation.reason : null}
+                seriesYears={{ years: series.years, incompleteYears: series.incompleteYears }}
+                dataRange={series.dataRange}
                 canRun={can(user, "prediction:Run")}
                 canViewModels={can(user, "model:Read")}
               />
               <Results
-                subtitle={`${selected.label} · ${IRRIGATION_LABELS[irrigation]}`}
+                subtitle={`${selected.label} · ${SERIES_LABELS[irrigation]}`}
                 prediction={prediction}
                 series={series}
               />

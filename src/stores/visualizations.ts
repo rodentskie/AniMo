@@ -1,6 +1,5 @@
 import { create } from "zustand"
 import type { IrrigationFilter, TrendChartType } from "@/types/charts"
-import type { Irrigation } from "@/types/production"
 
 interface VisualizationsState {
   // Locations switched off; empty means every location is on.
@@ -10,8 +9,6 @@ interface VisualizationsState {
   fromYear: number | null
   toYear: number | null
   trendChartType: TrendChartType
-  // Status for "Historical vs. Estimated" while the irrigation filter is "All".
-  estimateIrrigation: Irrigation
   // Bumped on reset; used as a React key so the brush zoom and year inputs start over.
   resetCount: number
   toggleLocation: (locationId: string, allLocationIds: string[]) => void
@@ -19,7 +16,6 @@ interface VisualizationsState {
   setFromYear: (year: number) => void
   setToYear: (year: number) => void
   setTrendChartType: (type: TrendChartType) => void
-  setEstimateIrrigation: (irrigation: Irrigation) => void
   reset: () => void
 }
 
@@ -29,7 +25,6 @@ const DEFAULTS = {
   fromYear: null,
   toYear: null,
   trendChartType: "line",
-  estimateIrrigation: "IRRIGATED",
 } satisfies Partial<VisualizationsState>
 
 export const useVisualizationsStore = create<VisualizationsState>()((set) => ({
@@ -52,6 +47,5 @@ export const useVisualizationsStore = create<VisualizationsState>()((set) => ({
   setFromYear: (fromYear) => set({ fromYear }),
   setToYear: (toYear) => set({ toYear }),
   setTrendChartType: (trendChartType) => set({ trendChartType }),
-  setEstimateIrrigation: (estimateIrrigation) => set({ estimateIrrigation }),
   reset: () => set((state) => ({ ...DEFAULTS, resetCount: state.resetCount + 1 })),
 }))

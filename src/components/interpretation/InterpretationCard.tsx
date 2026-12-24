@@ -6,16 +6,26 @@ import type { ProductionOutlook } from "@/generated/prisma/enums"
 import { OUTLOOK_TEXT, trendSegments, uncertaintySegments, type TextSegment } from "@/lib/outlook-text"
 import { formatModelOrder, type ModelOrder } from "@/types/model"
 import type { ForecastPointRow } from "@/types/prediction"
-import { IRRIGATION_LABELS, type Irrigation } from "@/types/production"
+import { formatYearSpan } from "@/lib/report"
+import { SERIES_LABELS, type SeriesIrrigation } from "@/types/production"
 
 export interface InterpretationSeries {
   locationId: string
   locationLabel: string
-  irrigation: Irrigation
+  irrigation: SeriesIrrigation
   model: ModelOrder
   createdAt: Date
   outlook: ProductionOutlook
+  // The historical years the estimate was fitted on.
+  firstActualYear: number
+  lastActualYear: number
   points: ForecastPointRow[]
+}
+
+const BADGE_PALETTES: Record<SeriesIrrigation, string> = {
+  IRRIGATED: "brand",
+  NON_IRRIGATED: "accent",
+  COMBINED: "gray",
 }
 
 interface InterpretationCardProps {
@@ -63,8 +73,8 @@ export function InterpretationCard({ series }: InterpretationCardProps) {
       <Card.Header gap="2">
         <HStack gap="2" wrap="wrap">
           <Card.Title>{series.locationLabel}</Card.Title>
-          <Badge variant="subtle" colorPalette={series.irrigation === "IRRIGATED" ? "brand" : "accent"}>
-            {IRRIGATION_LABELS[series.irrigation]}
+          <Badge variant="subtle" colorPalette={BADGE_PALETTES[series.irrigation]}>
+            {SERIES_LABELS[series.irrigation]}
           </Badge>
         </HStack>
         <Card.Description>
@@ -76,6 +86,9 @@ export function InterpretationCard({ series }: InterpretationCardProps) {
       </Card.Header>
       <Card.Body>
         <Stack gap="4">
+          <Section label="Historical Dataset Summary">
+            <Text fontFamily="mono">{formatYearSpan(series.firstActualYear, series.lastActualYear)}</Text>
+          </Section>
           <Section label="Outlook">
             <HStack gap="2" align="start" colorPalette={text.colorPalette}>
               <Badge variant="solid" flexShrink="0">

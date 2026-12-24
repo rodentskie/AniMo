@@ -8,18 +8,18 @@ import { LocationSelect, type LocationOption } from "@/components/data/LocationS
 import { IrrigationSelect } from "@/components/prediction/IrrigationSelect"
 import { usePrintLightMode } from "@/hooks/use-print-light-mode"
 import { downloadCsv, toCsv } from "@/lib/csv-export"
-import type { Irrigation } from "@/types/production"
+import type { SeriesIrrigation } from "@/types/production"
 import type { ReportCsv } from "@/types/report"
 
 interface ReportHeaderProps {
   locations: LocationOption[]
   selectedLocationId: string | null
-  irrigation: Irrigation
+  irrigation: SeriesIrrigation
   // Null when there is no estimate to report; both buttons are disabled then.
   csv: ReportCsv | null
 }
 
-function useReportParams(): (locationId: string, irrigation: Irrigation) => void {
+function useReportParams(): (locationId: string, irrigation: SeriesIrrigation) => void {
   const router = useRouter()
   const pathname = usePathname()
   return (locationId, irrigation) => {

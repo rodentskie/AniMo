@@ -1,15 +1,15 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import type { IrrigationStatus } from "@/generated/prisma/enums";
-import { forecast, type ForecastPoint } from "@/lib/arima/forecast";
+import type { SeriesIrrigation } from "@/generated/prisma/enums";
+import { forecast, type ArimaOrder, type ForecastPoint } from "@/lib/arima/forecast";
 import { getOutlook } from "@/lib/arima/outlook";
-import { loadSeries, validateSeries } from "@/lib/arima/series";
+import { loadSeries } from "@/lib/arima/series";
+import { checkSeriesSelection } from "@/lib/arima/validate";
 import { authorize, PERMISSION_DENIED_ERROR } from "@/lib/guards";
 import { prisma } from "@/lib/prisma";
 import type { ActionResult } from "@/types/location";
 import {
-  FORECAST_HORIZON,
   runPredictionSchema,
   type RunPredictionInput,
   type RunPredictionResult,
@@ -26,11 +26,23 @@ const mean = (values: number[]) => values.reduce((sum, value) => sum + value, 0)
 interface SavePredictionInput {
   modelId: string;
   locationId: string;
-  irrigation: IrrigationStatus;
+  irrigation: SeriesIrrigation;
+  firstActualYear: number;
   lastActualYear: number;
+  horizon: number;
   createdById: string;
   values: number[];
   points: ForecastPoint[];
+}
+
+// Null when the model can't fit the values.
+function tryForecast(values: number[], lastYear: number, order: ArimaOrder, horizon: number): ForecastPoint[] | null {
+  try {
+    return forecast(values, lastYear, order, horizon);
+  } catch (error) {
+    console.error(error);
+    return null;
+  }
 }
 
 // Predictions aren't audited, so this is a plain nested create, not a withAuditUser transaction.
@@ -39,7 +51,6 @@ async function savePrediction({ values, points, ...fields }: SavePredictionInput
   const prediction = await prisma.prediction.create({
     data: {
       ...fields,
-      horizon: FORECAST_HORIZON,
       historicalAvg: historicalAvg.toFixed(2),
       outlook: getOutlook(historicalAvg, mean(points.map((point) => point.value))),
       points: {
@@ -62,7 +73,8 @@ export async function runPrediction(input: RunPredictionInput): Promise<ActionRe
 
   const parsed = runPredictionSchema.safeParse(input);
   if (!parsed.success) return { success: false, error: parsed.error.issues[0]?.message ?? "Invalid input" };
-  const { locationId, irrigation } = parsed.data;
+  const { locationId, irrigation, horizon, fromYear, toYear } = parsed.data;
+  const selection = { from: fromYear, to: toYear };
 
   try {
     const [model, location] = await Promise.all([
@@ -72,24 +84,22 @@ export async function runPrediction(input: RunPredictionInput): Promise<ActionRe
     if (!model) return { success: false, error: NO_ACTIVE_MODEL_ERROR };
     if (!location) return { success: false, error: INACTIVE_LOCATION_ERROR };
 
-    const series = await loadSeries(locationId, irrigation);
-    const validation = validateSeries(series);
-    if (!validation.ok) return { success: false, error: validation.reason };
+    const series = await loadSeries(locationId, irrigation, selection);
+    const seriesError = checkSeriesSelection(selection, series.dataRange, series);
+    if (seriesError) return { success: false, error: seriesError };
 
+    const firstActualYear = series.years[0];
     const lastActualYear = series.years[series.years.length - 1];
-    let points: ForecastPoint[];
-    try {
-      points = forecast(series.values, lastActualYear, { p: model.p, d: model.d, q: model.q }, FORECAST_HORIZON);
-    } catch (error) {
-      console.error(error);
-      return { success: false, error: FIT_ERROR };
-    }
+    const points = tryForecast(series.values, lastActualYear, { p: model.p, d: model.d, q: model.q }, horizon);
+    if (!points) return { success: false, error: FIT_ERROR };
 
     const predictionId = await savePrediction({
       modelId: model.id,
       locationId,
       irrigation,
+      firstActualYear,
       lastActualYear,
+      horizon,
       createdById: user.id,
       values: series.values,
       points,

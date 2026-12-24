@@ -12,7 +12,7 @@ import { getLocationOptions } from "@/lib/page-options"
 import { prisma } from "@/lib/prisma"
 import { buildReportCsv, formatDatasetSummary } from "@/lib/report"
 import { historicalVsEstimated } from "@/lib/visualizations"
-import { IRRIGATION_LABELS, type Irrigation } from "@/types/production"
+import { SERIES_LABELS, type SeriesIrrigation } from "@/types/production"
 import { reportParamsSchema } from "@/types/report"
 
 export const metadata: Metadata = {
@@ -32,12 +32,13 @@ const GENERATED_AT_FORMAT = new Intl.DateTimeFormat("en-US", {
   timeZoneName: "short",
 })
 
-async function getLatestPrediction(locationId: string, irrigation: Irrigation) {
+async function getLatestPrediction(locationId: string, irrigation: SeriesIrrigation) {
   const prediction = await prisma.prediction.findFirst({
     where: { locationId, irrigation },
     orderBy: { createdAt: "desc" },
     select: {
       modelId: true,
+      firstActualYear: true,
       lastActualYear: true,
       outlook: true,
       historicalAvg: true,
@@ -54,7 +55,7 @@ async function getLatestPrediction(locationId: string, irrigation: Irrigation) {
     upperBound: point.upperBound?.toNumber() ?? null,
   }))
   const forecastAvg = points.reduce((sum, point) => sum + point.production, 0) / (points.length || 1)
-  const { modelId, lastActualYear, outlook, model } = prediction
+  const { modelId, firstActualYear, lastActualYear, outlook, model } = prediction
   const report: ReportPrediction = {
     model,
     lastActualYear,
@@ -63,11 +64,11 @@ async function getLatestPrediction(locationId: string, irrigation: Irrigation) {
     forecastAvg,
     points,
   }
-  return { modelId, report }
+  return { modelId, firstActualYear, report }
 }
 
 // Evaluated with the model the estimate used, so the metrics describe the reported numbers.
-function getLatestEvaluation(modelId: string, locationId: string, irrigation: Irrigation): Promise<ReportEvaluation | null> {
+function getLatestEvaluation(modelId: string, locationId: string, irrigation: SeriesIrrigation): Promise<ReportEvaluation | null> {
   return prisma.modelEvaluation.findFirst({
     where: { modelId, locationId, irrigation },
     orderBy: { evaluatedAt: "desc" },
@@ -75,10 +76,17 @@ function getLatestEvaluation(modelId: string, locationId: string, irrigation: Ir
   })
 }
 
-// The whole recorded history, then the saved estimate (same builder as the dashboard chart).
-function toChartData(locationId: string, irrigation: Irrigation, series: Series, prediction: ReportPrediction) {
-  const actuals = series.years.map((year, i) => ({ year, production: series.values[i] }))
-  const range = { from: series.years[0] ?? prediction.lastActualYear, to: prediction.lastActualYear }
+// The years the estimate was fitted on: from `firstActualYear`, or the series start for rows saved before year ranges.
+function fittedSeries(series: Series, firstActualYear: number | null, lastActualYear: number): Series {
+  const from = firstActualYear ?? series.years[0] ?? lastActualYear
+  const indexes = series.years.flatMap((year, i) => (year >= from && year <= lastActualYear ? [i] : []))
+  return { years: indexes.map((i) => series.years[i]), values: indexes.map((i) => series.values[i]) }
+}
+
+// The fitted history, then the saved estimate (same builder as the dashboard chart).
+function toChartData(locationId: string, irrigation: SeriesIrrigation, fitted: Series, prediction: ReportPrediction) {
+  const actuals = fitted.years.map((year, i) => ({ year, production: fitted.values[i] }))
+  const range = { from: fitted.years[0] ?? prediction.lastActualYear, to: prediction.lastActualYear }
   return historicalVsEstimated(actuals, { locationId, irrigation, ...prediction }, range)
 }
 
@@ -100,7 +108,7 @@ function MessageCard({ title, children }: { title: string; children: ReactNode }
   )
 }
 
-function NoEstimate({ locationId, irrigation, subtitle }: { locationId: string; irrigation: Irrigation; subtitle: string }) {
+function NoEstimate({ locationId, irrigation, subtitle }: { locationId: string; irrigation: SeriesIrrigation; subtitle: string }) {
   const href = `/prediction?${new URLSearchParams({ location: locationId, irrigation }).toString()}`
   return (
     <MessageCard title="Run an estimation first">
@@ -127,7 +135,8 @@ export default async function ReportsPage({ searchParams }: ReportsPageProps) {
     selected && prediction && canViewEvaluation
       ? await getLatestEvaluation(prediction.modelId, selected.value, irrigation)
       : null
-  const csv = selected && series && prediction ? buildReportCsv(selected.label, irrigation, series, prediction.report.points) : null
+  const fitted = series && prediction ? fittedSeries(series, prediction.firstActualYear, prediction.report.lastActualYear) : null
+  const csv = selected && fitted && prediction ? buildReportCsv(selected.label, irrigation, fitted, prediction.report.points) : null
 
   return (
     <AppShell user={user}>
@@ -140,22 +149,22 @@ export default async function ReportsPage({ searchParams }: ReportsPageProps) {
                 Add a location and its production data first.
               </Text>
             </MessageCard>
-          ) : !prediction ? (
+          ) : !prediction || !fitted ? (
             <NoEstimate
               locationId={selected.value}
               irrigation={irrigation}
-              subtitle={`${selected.label} · ${IRRIGATION_LABELS[irrigation]}`}
+              subtitle={`${selected.label} · ${SERIES_LABELS[irrigation]}`}
             />
           ) : (
             <ReportBody
               generatedAt={GENERATED_AT_FORMAT.format(new Date())}
               locationLabel={selected.label}
-              irrigationLabel={IRRIGATION_LABELS[irrigation]}
-              datasetSummary={formatDatasetSummary(series)}
+              irrigationLabel={SERIES_LABELS[irrigation]}
+              datasetSummary={formatDatasetSummary(fitted)}
               prediction={prediction.report}
               evaluation={evaluation}
               canViewEvaluation={canViewEvaluation}
-              chartData={toChartData(selected.value, irrigation, series, prediction.report)}
+              chartData={toChartData(selected.value, irrigation, fitted, prediction.report)}
             />
           )}
         </Stack>

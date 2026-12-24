@@ -4,18 +4,18 @@ import { Button, Card, Stack, Text } from "@chakra-ui/react"
 import { useState, useTransition } from "react"
 import { LuPlay } from "react-icons/lu"
 import { runEvaluation } from "@/actions/evaluation"
-import { IrrigationRadioGroup } from "@/components/data/IrrigationRadioGroup"
 import { LocationSelect, type LocationOption } from "@/components/data/LocationSelect"
 import { TestSizeSelect } from "@/components/evaluation/TestSizeSelect"
+import { IrrigationSelect } from "@/components/prediction/IrrigationSelect"
 import { toaster } from "@/components/ui/toaster"
 import { usePredictionParams } from "@/hooks/use-prediction-params"
 import type { TestSize } from "@/types/evaluation"
-import type { Irrigation } from "@/types/production"
+import type { SeriesIrrigation } from "@/types/production"
 
 interface EvaluationControlsProps {
   locations: LocationOption[]
   selectedLocationId: string
-  irrigation: Irrigation
+  irrigation: SeriesIrrigation
   initialTestSize: TestSize
   modelLabel: string | null
   seriesErrors: Record<TestSize, string | null>
@@ -61,7 +61,7 @@ export function EvaluationControls({
             disabled={isPending}
             onChange={(location) => setParams({ location, irrigation })}
           />
-          <IrrigationRadioGroup
+          <IrrigationSelect
             value={irrigation}
             disabled={isPending}
             onChange={(value) => setParams({ location: selectedLocationId, irrigation: value })}

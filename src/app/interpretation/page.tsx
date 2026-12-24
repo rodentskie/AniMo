@@ -14,6 +14,15 @@ export const metadata: Metadata = {
   title: "Results & Interpretation",
 }
 
+// First recorded year per location + status, for predictions saved before `firstActualYear` existed.
+// Those rows are never COMBINED, so the per-status records are enough.
+async function getSeriesStarts(): Promise<Map<string, number>> {
+  const starts = await prisma.productionRecord.groupBy({ by: ["locationId", "irrigation"], _min: { year: true } })
+  return new Map(
+    starts.flatMap((start) => (start._min.year === null ? [] : [[`${start.locationId}:${start.irrigation}`, start._min.year]])),
+  )
+}
+
 // The latest prediction per (active location, irrigation), in one query.
 async function getLatestPredictions(): Promise<InterpretationSeries[]> {
   const predictions = await prisma.prediction.findMany({
@@ -25,11 +34,15 @@ async function getLatestPredictions(): Promise<InterpretationSeries[]> {
       irrigation: true,
       createdAt: true,
       outlook: true,
+      firstActualYear: true,
+      lastActualYear: true,
       location: { select: { province: true, municipality: true, barangay: true } },
       model: { select: { p: true, d: true, q: true } },
       points: { orderBy: { year: "asc" }, select: { year: true, production: true, lowerBound: true, upperBound: true } },
     },
   })
+
+  const starts = predictions.some((prediction) => prediction.firstActualYear === null) ? await getSeriesStarts() : null
 
   const series = predictions.map((prediction) => ({
     locationId: prediction.locationId,
@@ -38,6 +51,11 @@ async function getLatestPredictions(): Promise<InterpretationSeries[]> {
     model: prediction.model,
     createdAt: prediction.createdAt,
     outlook: prediction.outlook,
+    firstActualYear:
+      prediction.firstActualYear ??
+      starts?.get(`${prediction.locationId}:${prediction.irrigation}`) ??
+      prediction.lastActualYear,
+    lastActualYear: prediction.lastActualYear,
     points: prediction.points.map((point) => ({
       year: point.year,
       production: point.production.toNumber(),

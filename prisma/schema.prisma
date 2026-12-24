@@ -117,6 +117,13 @@ enum IrrigationStatus {
   NON_IRRIGATED
 }
 
+// A modelled series: one irrigation status, or the per-year sum of both. Records are never COMBINED.
+enum SeriesIrrigation {
+  IRRIGATED
+  NON_IRRIGATED
+  COMBINED
+}
+
 enum ProductionOutlook {
   HIGH
   MODERATE
@@ -175,7 +182,7 @@ model ModelEvaluation {
   id          String           @id @default(cuid())
   modelId     String
   locationId  String
-  irrigation  IrrigationStatus
+  irrigation  SeriesIrrigation
   trainFrom   Int // year
   trainTo     Int // year
   testSize    Int // years held out
@@ -192,16 +199,17 @@ model ModelEvaluation {
 }
 
 model Prediction {
-  id             String            @id @default(cuid())
-  modelId        String
-  locationId     String
-  irrigation     IrrigationStatus
-  lastActualYear Int // last year of data the model was fitted on
-  horizon        Int // number of years forecast
-  historicalAvg  Decimal           @db.Decimal(14, 2) // MT, for the outlook
-  outlook        ProductionOutlook
-  createdById    String
-  createdAt      DateTime          @default(now())
+  id              String            @id @default(cuid())
+  modelId         String
+  locationId      String
+  irrigation      SeriesIrrigation
+  firstActualYear Int? // first year of data the model was fitted on; null for rows created before series options
+  lastActualYear  Int // last year of data the model was fitted on
+  horizon         Int // number of years forecast
+  historicalAvg   Decimal           @db.Decimal(14, 2) // MT, for the outlook
+  outlook         ProductionOutlook
+  createdById     String
+  createdAt       DateTime          @default(now())
 
   model     ArimaModel        @relation(fields: [modelId], references: [id], onDelete: Restrict)
   location  Location          @relation(fields: [locationId], references: [id], onDelete: Restrict)

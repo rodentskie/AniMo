@@ -1,7 +1,7 @@
 // Features from later specs. Each spec flips its flag when it ships, so the About, Guide and legal copy
 // never describes something that isn't live yet.
 export const FEATURES = {
-  seriesOptions: false, // spec 12: Combined series, historical years and horizon
+  seriesOptions: true, // spec 12: Combined series, historical years and horizon
   adf: false, // spec 13: ADF stationarity test
   paramModes: false, // spec 14: Automatic (AICc) / Manual / Active model
   excel: false, // spec 15: Excel import and export

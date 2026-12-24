@@ -7,13 +7,13 @@ import { MetricCards } from "@/components/evaluation/MetricCards"
 import { UserFeedbackSection } from "@/components/feedback/UserFeedbackSection"
 import { AppShell } from "@/components/layout/AppShell"
 import { evaluateSeries } from "@/lib/arima/evaluate"
-import { loadSeries, MIN_YEARS, validateSeries, type Series } from "@/lib/arima/series"
+import { loadSeries, MIN_YEARS, validateSeries, type LoadedSeries, type Series } from "@/lib/arima/series"
 import { can, requirePermission } from "@/lib/guards"
 import { formatModelLabel, getActiveModel, getLocationOptions } from "@/lib/page-options"
 import { prisma } from "@/lib/prisma"
 import { TEST_SIZE, TEST_SIZE_OPTIONS, type EvaluationPointRow, type TestSize } from "@/types/evaluation"
 import type { ModelOrder } from "@/types/model"
-import { IRRIGATION_LABELS, irrigationSchema, type Irrigation } from "@/types/production"
+import { SERIES_LABELS, seriesIrrigationSchema, type SeriesIrrigation } from "@/types/production"
 
 export const metadata: Metadata = {
   title: "Model Evaluation",
@@ -23,7 +23,7 @@ interface EvaluationPageProps {
   searchParams: Promise<{ [key: string]: string | string[] | undefined }>
 }
 
-function getLatestEvaluation(modelId: string, locationId: string, irrigation: Irrigation) {
+function getLatestEvaluation(modelId: string, locationId: string, irrigation: SeriesIrrigation) {
   return prisma.modelEvaluation.findFirst({
     where: { modelId, locationId, irrigation },
     orderBy: { evaluatedAt: "desc" },
@@ -48,7 +48,7 @@ function recomputePoints(series: Series, order: ModelOrder, evaluation: LatestEv
   }
 }
 
-function getSeriesErrors(series: Series): Record<TestSize, string | null> {
+function getSeriesErrors(series: LoadedSeries): Record<TestSize, string | null> {
   const errors = {} as Record<TestSize, string | null>
   for (const size of TEST_SIZE_OPTIONS) {
     const validation = validateSeries(series, MIN_YEARS + size)
@@ -115,8 +115,8 @@ function EvaluationResults({ subtitle, evaluation, points }: EvaluationResultsPr
 export default async function EvaluationPage({ searchParams }: EvaluationPageProps) {
   const user = await requirePermission("evaluation:Read")
   const params = await searchParams
-  const irrigationParam = irrigationSchema.safeParse(params.irrigation)
-  const irrigation: Irrigation = irrigationParam.success ? irrigationParam.data : "IRRIGATED"
+  const irrigationParam = seriesIrrigationSchema.safeParse(params.irrigation)
+  const irrigation: SeriesIrrigation = irrigationParam.success ? irrigationParam.data : "IRRIGATED"
 
   const [locations, model] = await Promise.all([getLocationOptions(), getActiveModel()])
   const selected = locations.find((option) => option.value === params.location) ?? locations[0]
@@ -152,7 +152,7 @@ export default async function EvaluationPage({ searchParams }: EvaluationPagePro
               />
               {evaluation ? (
                 <EvaluationResults
-                  subtitle={`${selected.label} · ${IRRIGATION_LABELS[irrigation]}`}
+                  subtitle={`${selected.label} · ${SERIES_LABELS[irrigation]}`}
                   evaluation={evaluation}
                   points={points}
                 />

@@ -1,20 +1,20 @@
 "use client"
 
 import { createListCollection, Field, Portal, Select } from "@chakra-ui/react"
-import { IRRIGATION_LABELS, IRRIGATION_STATUSES, type Irrigation } from "@/types/production"
+import { SERIES_IRRIGATIONS, SERIES_LABELS, type SeriesIrrigation } from "@/types/production"
 
 interface IrrigationSelectProps {
-  value: Irrigation
+  value: SeriesIrrigation
   disabled?: boolean
-  onChange: (value: Irrigation) => void
+  onChange: (value: SeriesIrrigation) => void
 }
 
 const COLLECTION = createListCollection({
-  items: IRRIGATION_STATUSES.map((status) => ({ value: status, label: IRRIGATION_LABELS[status] })),
+  items: SERIES_IRRIGATIONS.map((status) => ({ value: status, label: SERIES_LABELS[status] })),
 })
 
-function isIrrigation(value: string | undefined): value is Irrigation {
-  return IRRIGATION_STATUSES.some((status) => status === value)
+function isSeriesIrrigation(value: string | undefined): value is SeriesIrrigation {
+  return SERIES_IRRIGATIONS.some((status) => status === value)
 }
 
 export function IrrigationSelect({ value, disabled, onChange }: IrrigationSelectProps) {
@@ -25,7 +25,7 @@ export function IrrigationSelect({ value, disabled, onChange }: IrrigationSelect
         value={[value]}
         onValueChange={(details) => {
           const next = details.value[0]
-          if (isIrrigation(next)) onChange(next)
+          if (isSeriesIrrigation(next)) onChange(next)
         }}
         disabled={disabled}
       >

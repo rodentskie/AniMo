@@ -1,7 +1,7 @@
 import type { CsvCell } from "@/lib/csv-export";
 import type { ModelOrder } from "@/types/model";
 import type { ForecastPointRow } from "@/types/prediction";
-import { IRRIGATION_LABELS, type Irrigation } from "@/types/production";
+import { IRRIGATION_LABELS, type Irrigation, type SeriesIrrigation } from "@/types/production";
 
 // One production record, flattened for client-side filtering.
 export interface ProductionPoint {
@@ -15,7 +15,7 @@ export interface ProductionPoint {
 // The latest saved prediction for one location + irrigation status.
 export interface LatestPredictionData {
   locationId: string;
-  irrigation: Irrigation;
+  irrigation: SeriesIrrigation;
   lastActualYear: number;
   model: ModelOrder;
   points: ForecastPointRow[];
@@ -26,7 +26,7 @@ export interface LocationChip {
   label: string;
 }
 
-// "ALL" is a display sum of both statuses; it is never modelled.
+// "ALL" is a display sum of both statuses; its estimate is the COMBINED series.
 export type IrrigationFilter = "ALL" | Irrigation;
 
 export const IRRIGATION_FILTERS: IrrigationFilter[] = ["ALL", "IRRIGATED", "NON_IRRIGATED"];
