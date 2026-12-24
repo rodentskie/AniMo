@@ -36,7 +36,7 @@ const MODULES: Module[] = [
   {
     label: "Historical Rice Production Data",
     description:
-      "Record yearly irrigated and non-irrigated production per location, import CSV files and review the history.",
+      "Record yearly irrigated and non-irrigated production per location, import CSV or Excel files and review the history.",
     linkLabel: "Open Production Data",
     href: "/data",
     icon: LuDatabase,

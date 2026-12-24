@@ -19,8 +19,10 @@ import { useMemo, useState } from "react"
 import { LuChevronLeft, LuChevronRight, LuSearchX } from "react-icons/lu"
 import { ProductionRecordActions } from "@/components/data/ProductionRecordActions"
 import { RecordsToolbar } from "@/components/data/RecordsToolbar"
+import { toaster } from "@/components/ui/toaster"
 import { downloadCsv, todayStamp, toCsv, toFileSlug } from "@/lib/csv-export"
 import { filterAndSortRecords, type RecordFilters } from "@/lib/production-records-view"
+import { downloadXlsx, type XlsxColumn } from "@/lib/xlsx-export"
 import { IRRIGATION_LABELS, type ProductionRecordRow } from "@/types/production"
 
 interface ProductionRecordsTableProps {
@@ -35,6 +37,12 @@ type PageSize = (typeof PAGE_SIZES)[number]
 
 const DEFAULT_FILTERS: RecordFilters = { query: "", irrigation: "ALL", sort: "year-desc" }
 const CSV_HEADER = ["year", "location", "irrigation", "production_mt"]
+const XLSX_COLUMNS: XlsxColumn[] = [
+  { header: "Year" },
+  { header: "Location" },
+  { header: "Irrigation Status" },
+  { header: "Production (MT)", numFmt: "#,##0.00" },
+]
 
 const PRODUCTION_FORMAT = new Intl.NumberFormat("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })
 
@@ -44,6 +52,14 @@ function exportCsv(locationName: string, rows: ProductionRecordRow[]) {
     rows.map((row) => [row.year, locationName, IRRIGATION_LABELS[row.irrigation], row.production]),
   )
   downloadCsv(`animo-production-${toFileSlug(locationName)}-${todayStamp()}.csv`, csv)
+}
+
+function exportXlsx(locationName: string, rows: ProductionRecordRow[]): Promise<void> {
+  return downloadXlsx(`animo-production-${toFileSlug(locationName)}-${todayStamp()}.xlsx`, {
+    name: "Production",
+    columns: XLSX_COLUMNS,
+    rows: rows.map((row) => [row.year, locationName, IRRIGATION_LABELS[row.irrigation], Number(row.production)]),
+  })
 }
 
 interface PageSizeSelectProps {
@@ -132,6 +148,7 @@ export function ProductionRecordsTable({ locationName, records, canUpdate, canDe
   const [filters, setFilters] = useState<RecordFilters>(DEFAULT_FILTERS)
   const [pageSize, setPageSize] = useState<PageSize>(PAGE_SIZES[0])
   const [page, setPage] = useState(1)
+  const [isExportingExcel, setIsExportingExcel] = useState(false)
   const showActions = canUpdate || canDelete
 
   const matching = useMemo(
@@ -148,6 +165,18 @@ export function ProductionRecordsTable({ locationName, records, canUpdate, canDe
     setPage(1)
   }
 
+  async function handleExcelDownload() {
+    setIsExportingExcel(true)
+    try {
+      await exportXlsx(locationName, matching)
+    } catch (error) {
+      console.error(error)
+      toaster.create({ type: "error", title: "Couldn't create the Excel file", description: "Please try again.", closable: true })
+    } finally {
+      setIsExportingExcel(false)
+    }
+  }
+
   function changePageSize(next: PageSize) {
     setPageSize(next)
     setPage(1)
@@ -158,8 +187,10 @@ export function ProductionRecordsTable({ locationName, records, canUpdate, canDe
       <RecordsToolbar
         filters={filters}
         canDownload={matching.length > 0}
+        isExportingExcel={isExportingExcel}
         onChange={changeFilters}
         onDownload={() => exportCsv(locationName, matching)}
+        onDownloadExcel={handleExcelDownload}
       />
       <Card.Root>
         <Card.Header>

@@ -12,7 +12,7 @@ Table names are lowercase, plural and snake_case. Prisma models keep PascalCase 
 | IAM    | `Role` → `roles`, `UserRole` → `user_roles`, `Policy` → `policies`, `RolePolicy` → `role_policies`, `PolicyStatement` → `policy_statements`                                                         |
 | Domain | `Location` → `locations`, `ProductionRecord` → `production_records`, `ArimaModel` → `arima_models`, `ModelEvaluation` → `model_evaluations`, `Prediction` → `predictions`, `PredictionPoint` → `prediction_points` |
 | Feedback | `Feedback` → `feedback`                                                                                                                                                                           |
-| Files  | `DatasetUpload` → `dataset_uploads` (raw CSV files live in Cloudflare R2)                                                                                                                           |
+| Files  | `DatasetUpload` → `dataset_uploads` (raw CSV / XLSX files live in Cloudflare R2)                                                                                                                           |
 | Settings | `AppSetting` → `app_settings` (singleton row: theme preset, default color mode, organization details)                                                                                           |
 | Audit  | `AuditLog` → `audit_logs` (populated by Postgres triggers)                                                                                                                                          |
 
@@ -371,7 +371,7 @@ model Feedback {
 // ───────── File Storage ─────────
 model DatasetUpload {
   id            String   @id @default(cuid())
-  objectKey     String   @unique // R2 key, e.g. "datasets/2026/<uuid>.csv"
+  objectKey     String   @unique // R2 key, e.g. "datasets/2026/<uuid>.csv" or ".xlsx"
   fileName      String   // original name, max 255
   sizeBytes     Int
   rowCount      Int
@@ -453,8 +453,9 @@ model AuditLog {
 
 ## File Storage (R2)
 
-- Imported CSV files are kept in a **private Cloudflare R2 bucket** (`R2_BUCKET`) as a record of what was imported. The parsed rows live in `production_records`; ARIMA and the charts never read from R2.
-- Object keys are `datasets/<yyyy>/<uuid>.csv`; `dataset_uploads.objectKey` links each import to its object.
+- Imported CSV and Excel (`.xlsx`) files are kept in a **private Cloudflare R2 bucket** (`R2_BUCKET`) as a record of what was imported. The parsed rows live in `production_records`; ARIMA and the charts never read from R2.
+- Object keys are `datasets/<yyyy>/<uuid>.csv` (`text/csv`) or `datasets/<yyyy>/<uuid>.xlsx` (`application/vnd.openxmlformats-officedocument.spreadsheetml.sheet`); `dataset_uploads.objectKey` links each import to its object and `fileName` keeps the original name.
+- The type comes from the extension and must match the file's first bytes (`.xlsx` starts with the zip header `PK\x03\x04`, CSV must not). `.xls`, `.xlsm` and other types are rejected. Only the first worksheet of an `.xlsx` is read; formula cells use their cached values.
 - Access goes through `src/lib/r2.ts` (`server-only`) using the S3 API (`@aws-sdk/client-s3`, `region: "auto"`, `https://<R2_ACCOUNT_ID>.r2.cloudflarestorage.com`). The API token is scoped to the bucket with Object Read & Write.
 - No public access, `r2.dev` URL or custom domain. Downloads use a presigned `GetObject` URL that expires after 5 minutes, issued only after a `dataset:Read` check.
 - The file is uploaded before the database transaction; if the transaction fails, the object is deleted (best effort).

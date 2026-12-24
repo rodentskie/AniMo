@@ -30,7 +30,11 @@ export function todayStamp(date = new Date()): string {
 
 // Browser only: saves the CSV through a temporary object URL.
 export function downloadCsv(fileName: string, csv: string): void {
-  const blob = new Blob([UTF8_BOM + csv], { type: "text/csv;charset=utf-8" })
+  downloadBlob(fileName, new Blob([UTF8_BOM + csv], { type: "text/csv;charset=utf-8" }))
+}
+
+// Browser only: saves any generated file through a temporary object URL.
+export function downloadBlob(fileName: string, blob: Blob): void {
   const url = URL.createObjectURL(blob)
   const link = document.createElement("a")
   link.href = url

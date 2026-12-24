@@ -20,10 +20,19 @@ interface RecordsToolbarProps {
   filters: RecordFilters
   canDownload: boolean
   onChange: (filters: RecordFilters) => void
+  isExportingExcel: boolean
   onDownload: () => void
+  onDownloadExcel: () => void
 }
 
-export function RecordsToolbar({ filters, canDownload, onChange, onDownload }: RecordsToolbarProps) {
+export function RecordsToolbar({
+  filters,
+  canDownload,
+  isExportingExcel,
+  onChange,
+  onDownload,
+  onDownloadExcel,
+}: RecordsToolbarProps) {
   return (
     <Card.Root size="sm">
       <Card.Body>
@@ -84,6 +93,17 @@ export function RecordsToolbar({ filters, canDownload, onChange, onDownload }: R
           <Button variant="outline" disabled={!canDownload} onClick={onDownload} width={{ base: "full", sm: "auto" }}>
             <LuDownload />
             Download CSV
+          </Button>
+          <Button
+            variant="outline"
+            disabled={!canDownload}
+            loading={isExportingExcel}
+            loadingText="Preparing"
+            onClick={onDownloadExcel}
+            width={{ base: "full", sm: "auto" }}
+          >
+            <LuDownload />
+            Download Excel
           </Button>
         </Flex>
       </Card.Body>

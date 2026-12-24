@@ -3,16 +3,18 @@
 import { Alert, Button, CloseButton, Dialog, Link, List, Portal, Stack, Text, type FileUploadFileRejectDetails } from "@chakra-ui/react"
 import { useState, useTransition } from "react"
 import { LuDownload, LuUpload } from "react-icons/lu"
-import { importProductionCsv } from "@/actions/production"
+import { importProductionDataset } from "@/actions/production"
 import { FileUploadDropzone, FileUploadList, FileUploadRoot } from "@/components/ui/file-upload"
 import { toaster } from "@/components/ui/toaster"
-import { IMPORT_TEMPLATE_PATH, MAX_IMPORT_BYTES, type ImportRowError } from "@/types/dataset-import"
+import { DATASET_FILE_TYPES, IMPORT_TEMPLATE_PATH, MAX_IMPORT_BYTES, type ImportRowError } from "@/types/dataset-import"
 
-const ACCEPT = { "text/csv": [".csv"] }
+const ACCEPT = Object.fromEntries(
+  Object.values(DATASET_FILE_TYPES).map(({ contentType, extension }) => [contentType, [extension]]),
+)
 
 const REJECTION_MESSAGES: Record<string, string> = {
   FILE_TOO_LARGE: "The file must be 2 MB or smaller",
-  FILE_INVALID_TYPE: "Choose a .csv file",
+  FILE_INVALID_TYPE: "Choose a .csv or .xlsx file",
   TOO_MANY_FILES: "Choose one file",
 }
 
@@ -46,7 +48,7 @@ function ImportErrors({ failure }: { failure: ImportFailure }) {
   )
 }
 
-export function ImportCsvDialog() {
+export function ImportDatasetDialog() {
   const [open, setOpen] = useState(false)
   const [file, setFile] = useState<File | null>(null)
   const [failure, setFailure] = useState<ImportFailure | null>(null)
@@ -67,7 +69,7 @@ export function ImportCsvDialog() {
     const formData = new FormData()
     formData.append("file", file)
     startTransition(async () => {
-      const result = await importProductionCsv(formData)
+      const result = await importProductionDataset(formData)
       if (!result.success) {
         setFailure({ message: result.error, rows: result.data?.errors ?? [] })
         return
@@ -96,7 +98,7 @@ export function ImportCsvDialog() {
       <Dialog.Trigger asChild>
         <Button size="sm" variant="outline" colorPalette="brand">
           <LuUpload />
-          Import CSV
+          Import Dataset
         </Button>
       </Dialog.Trigger>
       <Portal>
@@ -104,7 +106,7 @@ export function ImportCsvDialog() {
         <Dialog.Positioner>
           <Dialog.Content>
             <Dialog.Header>
-              <Dialog.Title>Import production data</Dialog.Title>
+              <Dialog.Title>Import Dataset (CSV / Excel)</Dialog.Title>
             </Dialog.Header>
             <Dialog.Body>
               <Stack gap="4">
@@ -126,7 +128,11 @@ export function ImportCsvDialog() {
                     if (details.acceptedFiles.length === 0) setFile(null)
                   }}
                 >
-                  <FileUploadDropzone label="Drag and drop a CSV file here" description=".csv, up to 2 MB" width="full" />
+                  <FileUploadDropzone
+                    label="Drag and drop a CSV or Excel file here"
+                    description=".csv or .xlsx (first sheet), up to 2 MB"
+                    width="full"
+                  />
                   <FileUploadList showSize clearable />
                 </FileUploadRoot>
                 <Link href={IMPORT_TEMPLATE_PATH} download colorPalette="brand" textStyle="sm" alignSelf="flex-start">

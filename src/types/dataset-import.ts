@@ -7,6 +7,16 @@ export const MAX_IMPORT_ROWS = 20_000;
 export const MAX_REPORTED_ERRORS = 50;
 export const MAX_FILE_NAME_LENGTH = 255;
 export const IMPORT_TEMPLATE_PATH = "/templates/production-records.csv";
+// Uncompressed size cap for an .xlsx (a zip), checked before the workbook is parsed.
+export const MAX_XLSX_UNCOMPRESSED_BYTES = 50 * 1024 * 1024;
+
+export const XLSX_CONTENT_TYPE = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
+
+export const DATASET_FILE_TYPES = {
+  csv: { extension: ".csv", contentType: "text/csv" },
+  xlsx: { extension: ".xlsx", contentType: XLSX_CONTENT_TYPE },
+} as const;
+export type DatasetFileType = keyof typeof DATASET_FILE_TYPES;
 
 export const IMPORT_COLUMNS = ["province", "municipality", "barangay", "year", "irrigation", "production"] as const;
 export const REQUIRED_IMPORT_COLUMNS = ["province", "year", "irrigation", "production"] as const;
@@ -58,7 +68,7 @@ export interface ImportSummary {
   unchangedCount: number;
 }
 
-export type ImportCsvResult =
+export type ImportDatasetResult =
   | { success: true; data: ImportSummary; error?: undefined }
   | { success: false; error: string; data?: { errors: ImportRowError[] } };
 

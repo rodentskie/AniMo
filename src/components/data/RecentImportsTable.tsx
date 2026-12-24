@@ -18,7 +18,7 @@ export function RecentImportsTable({ uploads }: RecentImportsTableProps) {
     <Card.Root>
       <Card.Header>
         <Card.Title>Recent imports</Card.Title>
-        <Card.Description>The last 10 CSV files imported for all locations</Card.Description>
+        <Card.Description>The last 10 files imported for all locations</Card.Description>
       </Card.Header>
       <Card.Body>
         {uploads.length === 0 ? (

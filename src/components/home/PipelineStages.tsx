@@ -15,7 +15,7 @@ const STAGES: Stage[] = [
   {
     title: "Historical Data Collection",
     description:
-      "Yearly rice production in metric tons is recorded per location and irrigation status, either one entry at a time or by importing a CSV file.",
+      "Yearly rice production in metric tons is recorded per location and irrigation status, either one entry at a time or by importing a CSV or Excel file.",
   },
   {
     title: "Data Preparation",
