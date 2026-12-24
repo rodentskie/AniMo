@@ -87,12 +87,14 @@ users  ──< dataset_uploads
 
 - Uses [`arima`](https://www.npmjs.com/package/arima) (ARIMA via WebAssembly) and runs server-side in Next.js. It may need to be listed in `serverExternalPackages`.
 - Univariate ARIMA: no exogenous variables. The target is yearly `production` (MT).
-- One time series per **location + irrigation status**, ordered by `year`. Data is yearly, so there is no seasonal component.
+- One time series per **location + series** (`SeriesIrrigation`: `IRRIGATED`, `NON_IRRIGATED` or `COMBINED`), ordered by `year`. Data is yearly, so there is no seasonal component.
+- **Combined series**: the per-year sum of `IRRIGATED` + `NON_IRRIGATED`. A year counts only if every irrigation status the location has data for is present that year; otherwise it is a **missing year**, so a partial total never looks like a drop. Production records themselves are never `COMBINED` (they keep `IrrigationStatus`).
+- **Year range**: a prediction or evaluation can use a historical start and end year inside the series' data range. The range is applied before validation, and the historical average for the outlook is computed over it. `Prediction.firstActualYear` / `lastActualYear` record the fitted years (`firstActualYear` is null for rows created before year ranges; those used the whole series); `ModelEvaluation.trainFrom` is the range start.
 - Fitted models cannot be saved or reloaded, so `ArimaModel` stores **configuration only** (`p`, `d`, `q`) and the model is refitted on each prediction or evaluation.
-- A prediction forecasts `horizon` years after the last recorded year (default 5). `predict()` returns error variances; the 95% CI is `pred ± 1.96·√variance`.
+- A prediction forecasts `horizon` years (1–15, default 5) after the last year of the selected range. `predict()` returns error variances; the 95% CI is `pred ± 1.96·√variance`.
 - **Production outlook**: compare the average forecast with the historical average of the series. `HIGH` if more than 5% above, `LOW` if more than 5% below, otherwise `MODERATE` (threshold is a constant in code). The UI shows `HIGH` as "Favorable" and derives the planting recommendation text from the outlook.
 - Evaluation: fit on the first `n − testSize` years, predict the last `testSize`, and compute MAE / RMSE / MAPE in our own code.
-- Series with missing years, or with fewer than about 10 years of data, cannot be modelled; the UI flags this (checked in code, not in the schema).
+- Series (or selected ranges) with missing years, or with fewer than about 10 years of data, cannot be modelled; the UI flags this (checked in code, not in the schema).
 
 ## Prisma Schema
 
@@ -206,6 +208,13 @@ enum IrrigationStatus {
   NON_IRRIGATED
 }
 
+// A modelled series: one irrigation status, or the per-year sum of both. Records are never COMBINED.
+enum SeriesIrrigation {
+  IRRIGATED
+  NON_IRRIGATED
+  COMBINED
+}
+
 enum ProductionOutlook {
   HIGH
   MODERATE
@@ -264,8 +273,8 @@ model ModelEvaluation {
   id          String           @id @default(cuid())
   modelId     String
   locationId  String
-  irrigation  IrrigationStatus
-  trainFrom   Int              // year
+  irrigation  SeriesIrrigation
+  trainFrom   Int              // year (start of the selected range)
   trainTo     Int              // year
   testSize    Int              // years held out
   mae         Float
@@ -284,7 +293,8 @@ model Prediction {
   id             String            @id @default(cuid())
   modelId        String
   locationId     String
-  irrigation     IrrigationStatus
+  irrigation      SeriesIrrigation
+  firstActualYear Int?             // first year of data the model was fitted on; null for rows created before year ranges
   lastActualYear Int               // last year of data the model was fitted on
   horizon        Int               // number of years forecast
   historicalAvg  Decimal           @db.Decimal(14, 2) // MT, for the outlook

@@ -1,6 +1,6 @@
 "use client"
 
-import { Grid, NativeSelect, Stack } from "@chakra-ui/react"
+import { Grid, Stack } from "@chakra-ui/react"
 import { useMemo } from "react"
 import { HistoricalVsEstimatedChart } from "@/components/charts/HistoricalVsEstimatedChart"
 import { IrrigationComparisonChart } from "@/components/charts/IrrigationComparisonChart"
@@ -19,7 +19,7 @@ import {
 } from "@/lib/visualizations"
 import { useVisualizationsStore } from "@/stores/visualizations"
 import { IRRIGATION_FILTER_LABELS, type LatestPredictionData, type LocationChip, type ProductionPoint, type YearRange } from "@/types/charts"
-import { IRRIGATION_LABELS, IRRIGATION_STATUSES, irrigationSchema, type Irrigation } from "@/types/production"
+import type { SeriesIrrigation } from "@/types/production"
 
 interface VisualizationsViewProps {
   locations: LocationChip[]
@@ -46,28 +46,6 @@ function useChartFilters(locations: LocationChip[], bounds: YearRange): ChartFil
   }, [locations, bounds, excluded, irrigation, fromYear, toYear])
 }
 
-function EstimateIrrigationSelect({ value, onChange }: { value: Irrigation; onChange: (value: Irrigation) => void }) {
-  return (
-    <NativeSelect.Root size="xs" width="auto">
-      <NativeSelect.Field
-        aria-label="Irrigation status for the estimate"
-        value={value}
-        onChange={(event) => {
-          const parsed = irrigationSchema.safeParse(event.currentTarget.value)
-          if (parsed.success) onChange(parsed.data)
-        }}
-      >
-        {IRRIGATION_STATUSES.map((status) => (
-          <option key={status} value={status}>
-            {IRRIGATION_LABELS[status]}
-          </option>
-        ))}
-      </NativeSelect.Field>
-      <NativeSelect.Indicator />
-    </NativeSelect.Root>
-  )
-}
-
 interface EstimateSectionProps {
   location: LocationChip
   records: ProductionPoint[]
@@ -76,19 +54,17 @@ interface EstimateSectionProps {
   canEstimate: boolean
 }
 
-// Chart 2 covers one location (the first selected) and one irrigation status.
+// Chart 2 covers one location (the first selected) and one series; "All" shows the Combined estimate.
 function EstimateSection({ location, records, predictions, filters, canEstimate }: EstimateSectionProps) {
-  const estimateIrrigation = useVisualizationsStore((state) => state.estimateIrrigation)
-  const setEstimateIrrigation = useVisualizationsStore((state) => state.setEstimateIrrigation)
-  const irrigation = filters.irrigation === "ALL" ? estimateIrrigation : filters.irrigation
+  const irrigation: SeriesIrrigation = filters.irrigation === "ALL" ? "COMBINED" : filters.irrigation
 
   const prediction =
     predictions.find((item) => item.locationId === location.id && item.irrigation === irrigation) ?? null
   const data = useMemo(() => {
     if (!prediction) return []
     const series = records.filter((record) => record.locationId === location.id)
-    return historicalVsEstimated(totalsByYear(series, irrigation), prediction, filters.range)
-  }, [prediction, records, location.id, irrigation, filters.range])
+    return historicalVsEstimated(totalsByYear(series, filters.irrigation), prediction, filters.range)
+  }, [prediction, records, location.id, filters.irrigation, filters.range])
 
   return (
     <HistoricalVsEstimatedChart
@@ -99,11 +75,6 @@ function EstimateSection({ location, records, predictions, filters, canEstimate 
       prediction={prediction}
       data={data}
       canEstimate={canEstimate}
-      extraActions={
-        filters.irrigation === "ALL" ? (
-          <EstimateIrrigationSelect value={estimateIrrigation} onChange={setEstimateIrrigation} />
-        ) : null
-      }
     />
   )
 }

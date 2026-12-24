@@ -2,7 +2,8 @@
 
 import { revalidatePath } from "next/cache";
 import { evaluateSeries, type SeriesEvaluation } from "@/lib/arima/evaluate";
-import { loadSeries, MIN_YEARS, validateSeries } from "@/lib/arima/series";
+import { loadSeries, MIN_YEARS } from "@/lib/arima/series";
+import { checkSeriesSelection } from "@/lib/arima/validate";
 import { authorize, PERMISSION_DENIED_ERROR } from "@/lib/guards";
 import { prisma } from "@/lib/prisma";
 import { runEvaluationSchema, type RunEvaluationInput, type RunEvaluationResult } from "@/types/evaluation";
@@ -20,7 +21,8 @@ export async function runEvaluation(input: RunEvaluationInput): Promise<ActionRe
 
   const parsed = runEvaluationSchema.safeParse(input);
   if (!parsed.success) return { success: false, error: parsed.error.issues[0]?.message ?? "Invalid input" };
-  const { locationId, irrigation, testSize } = parsed.data;
+  const { locationId, irrigation, testSize, fromYear, toYear } = parsed.data;
+  const selection = { from: fromYear, to: toYear };
 
   try {
     const [model, location] = await Promise.all([
@@ -30,9 +32,9 @@ export async function runEvaluation(input: RunEvaluationInput): Promise<ActionRe
     if (!model) return { success: false, error: NO_ACTIVE_MODEL_ERROR };
     if (!location) return { success: false, error: INACTIVE_LOCATION_ERROR };
 
-    const series = await loadSeries(locationId, irrigation);
-    const validation = validateSeries(series, MIN_YEARS + testSize);
-    if (!validation.ok) return { success: false, error: validation.reason };
+    const series = await loadSeries(locationId, irrigation, selection);
+    const seriesError = checkSeriesSelection(selection, series.dataRange, series, MIN_YEARS + testSize);
+    if (seriesError) return { success: false, error: seriesError };
 
     let result: SeriesEvaluation;
     try {
