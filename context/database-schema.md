@@ -94,6 +94,7 @@ users  ──< dataset_uploads
 - A prediction forecasts `horizon` years (1–15, default 5) after the last year of the selected range. `predict()` returns error variances; the 95% CI is `pred ± 1.96·√variance`.
 - **Production outlook**: compare the average forecast with the historical average of the series. `HIGH` if more than 5% above, `LOW` if more than 5% below, otherwise `MODERATE` (threshold is a constant in code). The UI shows `HIGH` as "Favorable" and derives the planting recommendation text from the outlook.
 - Evaluation: fit on the first `n − testSize` years, predict the last `testSize`, and compute MAE / RMSE / MAPE in our own code.
+- **ADF stationarity test** (`src/lib/arima/adf.ts`): Augmented Dickey-Fuller with a constant only, lags chosen by AIC, MacKinnon critical values and p-values (ported from statsmodels), matching `adfuller(x, regression="c", autolag="AIC")`. It is computed on demand (Estimation page, report) from the series and year range and **never stored**: no table or column. `suggestDifferencing` tests d = 0, 1, 2 and stops at the first stationary result (p < 0.05). `npm run check:adf` compares it with statsmodels reference values.
 - Series (or selected ranges) with missing years, or with fewer than about 10 years of data, cannot be modelled; the UI flags this (checked in code, not in the schema).
 
 ## Prisma Schema

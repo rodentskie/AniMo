@@ -5,6 +5,7 @@ import { metricItems } from "@/components/evaluation/MetricCards"
 import { ForecastChart } from "@/components/prediction/ForecastChart"
 import { ForecastTable } from "@/components/prediction/ForecastTable"
 import { ScopeTiles } from "@/components/reports/ScopeTiles"
+import { StationarityDiagnostics, type ReportStationarity } from "@/components/reports/StationarityDiagnostics"
 import type { ProductionOutlook } from "@/generated/prisma/enums"
 import {
   formatMt,
@@ -44,6 +45,7 @@ interface ReportBodyProps {
   // False without `evaluation:Read`; the section then says so instead of showing metrics.
   canViewEvaluation: boolean
   chartData: ForecastChartPoint[]
+  stationarity: ReportStationarity
 }
 
 // Fits the printable width of both A4 and Letter, so the chart is the same size on screen and paper.
@@ -173,6 +175,7 @@ export function ReportBody({
   evaluation,
   canViewEvaluation,
   chartData,
+  stationarity,
 }: ReportBodyProps) {
   const tiles = [
     { label: "Selected Location", value: locationLabel },
@@ -190,6 +193,9 @@ export function ReportBody({
         <ReportTitle generatedAt={generatedAt} />
         <Section title="Study Scope & Model Configuration">
           <ScopeTiles tiles={tiles} />
+        </Section>
+        <Section title="Stationarity Diagnostics (ADF)">
+          <StationarityDiagnostics stationarity={stationarity} />
         </Section>
         <Section title="Historical vs. Estimated Production">
           <Box w="full" maxW={CHART_WIDTH} mx="auto" _print={{ w: CHART_WIDTH, maxW: "full" }}>
