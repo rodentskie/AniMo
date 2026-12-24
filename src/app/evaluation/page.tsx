@@ -1,5 +1,6 @@
 import { Card, Container, Grid, Heading, Stack, Text } from "@chakra-ui/react"
 import type { Metadata } from "next"
+import { PageHeader } from "@/components/content/PageHeader"
 import { EvaluationControls } from "@/components/evaluation/EvaluationControls"
 import { EvaluationTable } from "@/components/evaluation/EvaluationTable"
 import { MetricCards } from "@/components/evaluation/MetricCards"
@@ -15,7 +16,7 @@ import type { ModelOrder } from "@/types/model"
 import { IRRIGATION_LABELS, irrigationSchema, type Irrigation } from "@/types/production"
 
 export const metadata: Metadata = {
-  title: "Evaluation",
+  title: "Model Evaluation",
 }
 
 interface EvaluationPageProps {
@@ -87,7 +88,7 @@ function EvaluationResults({ subtitle, evaluation, points }: EvaluationResultsPr
   return (
     <Stack gap="6" minW="0" alignSelf="start">
       <Stack gap="1">
-        <Heading as="h2" size="lg">
+        <Heading as="h2" size="lg" color="fg.heading">
           Evaluation Metrics
         </Heading>
         <Text textStyle="sm" color="fg.muted">
@@ -96,7 +97,15 @@ function EvaluationResults({ subtitle, evaluation, points }: EvaluationResultsPr
       </Stack>
       <MetricCards metrics={evaluation} />
       <Text textStyle="sm" color="fg.muted">
-        Trained on {evaluation.trainFrom}–{evaluation.trainTo}, tested on {testFrom}–{testTo} · evaluated {evaluatedOn}
+        Trained on{" "}
+        <Text as="span" fontFamily="mono">
+          {evaluation.trainFrom}–{evaluation.trainTo}
+        </Text>
+        , tested on{" "}
+        <Text as="span" fontFamily="mono">
+          {testFrom}–{testTo}
+        </Text>{" "}
+        · evaluated {evaluatedOn}
       </Text>
       {points && <EvaluationTable points={points} />}
     </Stack>
@@ -123,9 +132,11 @@ export default async function EvaluationPage({ searchParams }: EvaluationPagePro
     <AppShell user={user}>
       <Container maxW="7xl" px={{ base: "4", md: "8" }} py={{ base: "8", md: "12" }}>
         <Stack gap="6">
-          <Heading as="h1" size="2xl">
-            Evaluation
-          </Heading>
+          <PageHeader
+            breadcrumb="Model Evaluation"
+            title="Model Evaluation"
+            subtitle="MAE, RMSE and MAPE on a chronological holdout, plus user feedback."
+          />
           {!selected || !series ? (
             <EmptyCard title="No locations yet" message="Add a location and its production data first." />
           ) : (

@@ -1,4 +1,4 @@
-import { Card, Grid, Stat } from "@chakra-ui/react"
+import { Card, Grid, Stack, Text } from "@chakra-ui/react"
 import type { EvaluationMetrics } from "@/types/evaluation"
 
 interface MetricCardsProps {
@@ -17,9 +17,9 @@ export interface MetricItem {
 // Shared with the report, so both show the same numbers.
 export function metricItems(metrics: EvaluationMetrics): MetricItem[] {
   return [
-    { label: "MAE", value: `${COMPACT_FORMAT.format(metrics.mae)} MT`, help: "Average absolute error." },
-    { label: "RMSE", value: `${COMPACT_FORMAT.format(metrics.rmse)} MT`, help: "Square root of the average squared error." },
-    { label: "MAPE", value: `${PERCENT_FORMAT.format(metrics.mape)}%`, help: "Average percentage error." },
+    { label: "MAE", value: `${COMPACT_FORMAT.format(metrics.mae)} MT`, help: "Average absolute error, in MT." },
+    { label: "RMSE", value: `${COMPACT_FORMAT.format(metrics.rmse)} MT`, help: "Like MAE, but punishes larger misses more." },
+    { label: "MAPE", value: `${PERCENT_FORMAT.format(metrics.mape)}%`, help: "Average % error against the actual values." },
   ]
 }
 
@@ -31,11 +31,17 @@ export function MetricCards({ metrics }: MetricCardsProps) {
       {cards.map((card) => (
         <Card.Root key={card.label} minW="0">
           <Card.Body>
-            <Stat.Root>
-              <Stat.Label>{card.label}</Stat.Label>
-              <Stat.ValueText>{card.value}</Stat.ValueText>
-              <Stat.HelpText>{card.help}</Stat.HelpText>
-            </Stat.Root>
+            <Stack gap="1">
+              <Text textStyle="sm" fontWeight="medium" color="fg.muted">
+                {card.label}
+              </Text>
+              <Text fontFamily="mono" fontWeight="bold" fontSize={{ base: "2xl", md: "3xl" }} color="fg.heading" truncate>
+                {card.value}
+              </Text>
+              <Text textStyle="xs" color="fg.muted">
+                {card.help}
+              </Text>
+            </Stack>
           </Card.Body>
         </Card.Root>
       ))}

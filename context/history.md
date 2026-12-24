@@ -223,3 +223,9 @@
   - Legal pages are the only public pages: the proxy matcher excludes `privacy$` and `terms-of-use$` (exact paths); `LegalPage` renders in `AppShell` when signed in, otherwise in the new minimal `PublicShell`, and reads only `app_settings`
   - Login form: "By signing in, you agree to the Terms of Use and acknowledge the Privacy Policy." with same-tab links
   - `TermCard` uses the module-card look (elevated card, mint icon tile, Montserrat title)
+- Results & Interpretation, Evaluation Restyle (**Dec 24, 2026**) - new read-only `/interpretation` page and a `/evaluation` restyle from UI spec 11; Results & Interpretation menu item enabled
+  - `/interpretation` behind `prediction:Read`: one `findMany` with `distinct: ["locationId", "irrigation"]` for the latest prediction per active location + irrigation (with points and model), sorted by location then irrigation; empty state "No estimations yet. Run one in Estimation."
+  - `InterpretationCard`: location, irrigation badge, `ARIMA(p, d, q)` and estimate date; outlook badge and text; trend, 95% interval (±%) and recommendation; **View Estimation** (`/prediction?location=…`) and **Open Report** (`/reports?locationId=…`)
+  - `trendSegments` / `uncertaintySegments` in `src/lib/outlook-text.ts`; the trend compares the first and last estimate with `OUTLOOK_THRESHOLD` (so `outlook-text` is now server-only through `lib/arima/outlook`)
+  - Evaluation: shared `PageHeader` ("Home / Model Evaluation"), KPI `MetricCards` (muted label, large monospace value, one-line explanation in `metricItems`), "Evaluation Setup" controls with a monospace active-model tile, restyled table with monospace numbers
+  - Feedback: read-only half-star ratings next to the averages, form stars in the theme `accent` (gold in Forest & Gold, green in Classic); `runEvaluation`, `submitFeedback` and IAM unchanged

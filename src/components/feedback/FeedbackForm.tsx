@@ -74,7 +74,7 @@ export function FeedbackForm({ lastSubmittedOn }: FeedbackFormProps) {
                   value={ratings[key]}
                   onValueChange={(details) => handleRatingChange(key, details.value)}
                   disabled={isPending}
-                  colorPalette="yellow"
+                  colorPalette="accent"
                   flexDirection="column"
                   alignItems="start"
                   gap="1.5"

@@ -1,4 +1,4 @@
-import { Card, HStack, Progress, Stack, Text } from "@chakra-ui/react"
+import { Card, HStack, Progress, RatingGroup, Stack, Text } from "@chakra-ui/react"
 import { FEEDBACK_CRITERIA, RATING_MAX, type FeedbackAveragesData } from "@/types/feedback"
 
 interface FeedbackAveragesProps {
@@ -27,9 +27,22 @@ export function FeedbackAverages({ data }: FeedbackAveragesProps) {
                 <Progress.Root key={key} value={average} max={RATING_MAX} colorPalette="brand">
                   <HStack justify="space-between" mb="1">
                     <Progress.Label>{label}</Progress.Label>
-                    <Text textStyle="sm" fontWeight="medium">
-                      {average.toFixed(1)} / {RATING_MAX}
-                    </Text>
+                    <HStack gap="2">
+                      <RatingGroup.Root
+                        count={RATING_MAX}
+                        value={Math.round(average * 2) / 2}
+                        allowHalf
+                        readOnly
+                        size="xs"
+                        colorPalette="accent"
+                        aria-label={`${label}: ${average.toFixed(1)} out of ${RATING_MAX}`}
+                      >
+                        <RatingGroup.Control />
+                      </RatingGroup.Root>
+                      <Text textStyle="sm" fontFamily="mono" fontWeight="semibold">
+                        {average.toFixed(1)} / {RATING_MAX}
+                      </Text>
+                    </HStack>
                   </HStack>
                   <Progress.Track>
                     <Progress.Range />

@@ -1,4 +1,5 @@
 import type { ProductionOutlook } from "@/generated/prisma/enums"
+import { OUTLOOK_THRESHOLD } from "@/lib/arima/outlook"
 import { formatModelOrder, type ModelOrder } from "@/types/model"
 import type { ForecastPointRow } from "@/types/prediction"
 
@@ -56,6 +57,9 @@ export interface TextSegment {
   strong: boolean
 }
 
+const plain = (text: string): TextSegment => ({ text, strong: false })
+const strong = (text: string): TextSegment => ({ text, strong: true })
+
 // "Using ARIMA(p, d, q), estimated production starts at X MT in Y₁ and reaches Z MT by Yₙ."
 // Returned as segments so the page can bold the numbers. Empty when there are no points.
 export function interpretationSegments(order: ModelOrder, points: ForecastPointRow[]): TextSegment[] {
@@ -63,8 +67,6 @@ export function interpretationSegments(order: ModelOrder, points: ForecastPointR
   const last = points[points.length - 1]
   if (!first || !last) return []
 
-  const plain = (text: string): TextSegment => ({ text, strong: false })
-  const strong = (text: string): TextSegment => ({ text, strong: true })
   return [
     plain(`Using ${formatModelOrder(order)}, estimated production starts at `),
     strong(`${formatMt(first.production)} MT`),
@@ -75,5 +77,51 @@ export function interpretationSegments(order: ModelOrder, points: ForecastPointR
     plain(" by "),
     strong(String(last.year)),
     plain("."),
+  ]
+}
+
+export type TrendDirection = "rise" | "fall" | "flat"
+
+// Same ±5% rule as the outlook, applied to the first vs the last estimate.
+export function trendDirection(first: number, last: number): TrendDirection {
+  if (last > first * (1 + OUTLOOK_THRESHOLD)) return "rise"
+  if (last < first * (1 - OUTLOOK_THRESHOLD)) return "fall"
+  return "flat"
+}
+
+const TREND_VERB: Record<TrendDirection, string> = {
+  rise: "rise",
+  fall: "fall",
+  flat: "stay about the same",
+}
+
+// "Production is expected to rise, from X MT (Y₁) to Z MT (Yₙ)." Empty when there are no points.
+export function trendSegments(points: ForecastPointRow[]): TextSegment[] {
+  const first = points[0]
+  const last = points[points.length - 1]
+  if (!first || !last) return []
+
+  return [
+    plain("Production is expected to "),
+    strong(TREND_VERB[trendDirection(first.production, last.production)]),
+    plain(", from "),
+    strong(`${formatMt(first.production)} MT`),
+    plain(` (${first.year}) to `),
+    strong(`${formatMt(last.production)} MT`),
+    plain(` (${last.year}).`),
+  ]
+}
+
+// "The 95% interval in Yₙ spans A–B MT (±P%)." Empty when the last point has no interval.
+export function uncertaintySegments(points: ForecastPointRow[]): TextSegment[] {
+  const last = points[points.length - 1]
+  if (!last || last.lowerBound === null || last.upperBound === null) return []
+
+  const halfWidth = (last.upperBound - last.lowerBound) / 2
+  const percent = last.production === 0 ? null : (halfWidth / Math.abs(last.production)) * 100
+  return [
+    plain(`The 95% interval in ${last.year} spans `),
+    strong(`${formatMt(last.lowerBound)}–${formatMt(last.upperBound)} MT`),
+    plain(percent === null ? "." : ` (±${percent.toFixed(1)}%).`),
   ]
 }
