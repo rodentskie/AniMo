@@ -23,6 +23,11 @@ const STAGES: Stage[] = [
       "Each series is validated before modelling: values must be valid, and a series with missing years or fewer than about ten years of data is flagged instead of forecast.",
   },
   {
+    title: "ADF Stationarity Test",
+    description:
+      "The Augmented Dickey-Fuller test checks whether the series has a unit root. A non-stationary series is differenced and tested again, which guides the d order of the model.",
+  },
+  {
     title: "ARIMA Model Configuration",
     description:
       "An administrator sets the model's p, d and q orders in Settings and chooses the one active model that every estimation uses.",
@@ -73,7 +78,7 @@ export function PipelineStages({ canEstimate }: PipelineStagesProps) {
             How AniMo Works
           </Heading>
           <Text color="fg.muted">
-            Six stages take yearly production records to an estimate and a planting recommendation.
+            Seven stages take yearly production records to an estimate and a planting recommendation.
           </Text>
         </Stack>
 

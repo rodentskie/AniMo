@@ -6,6 +6,8 @@ import { LuChartSpline } from "react-icons/lu"
 import { AppShell } from "@/components/layout/AppShell"
 import { ReportBody, type ReportEvaluation, type ReportPrediction } from "@/components/reports/ReportBody"
 import { ReportHeader } from "@/components/reports/ReportHeader"
+import type { ReportStationarity } from "@/components/reports/StationarityDiagnostics"
+import { AdfError, suggestDifferencing } from "@/lib/arima/adf"
 import { loadSeries, type Series } from "@/lib/arima/series"
 import { can, requirePermission } from "@/lib/guards"
 import { getLocationOptions } from "@/lib/page-options"
@@ -90,6 +92,16 @@ function toChartData(locationId: string, irrigation: SeriesIrrigation, fitted: S
   return historicalVsEstimated(actuals, { locationId, irrigation, ...prediction }, range)
 }
 
+// ADF results for the fitted years; a series too short or flat for the test gets its reason instead.
+function getStationarity(fitted: Series): ReportStationarity {
+  try {
+    return { suggestion: suggestDifferencing(fitted.values) }
+  } catch (error) {
+    if (error instanceof AdfError) return { error: error.message }
+    throw error
+  }
+}
+
 function MessageCard({ title, children }: { title: string; children: ReactNode }) {
   return (
     <Card.Root>
@@ -165,6 +177,7 @@ export default async function ReportsPage({ searchParams }: ReportsPageProps) {
               evaluation={evaluation}
               canViewEvaluation={canViewEvaluation}
               chartData={toChartData(selected.value, irrigation, fitted, prediction.report)}
+              stationarity={getStationarity(fitted)}
             />
           )}
         </Stack>

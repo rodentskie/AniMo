@@ -1,10 +1,12 @@
 "use client"
 
-import { Button, Card, Stack, Text } from "@chakra-ui/react"
+import { Button, Card, Flex, Stack, Text } from "@chakra-ui/react"
 import { useState, useTransition } from "react"
-import { LuPlay } from "react-icons/lu"
+import { LuActivity, LuPlay } from "react-icons/lu"
 import { runPrediction } from "@/actions/prediction"
+import { runAdfTest } from "@/actions/stationarity"
 import { LocationSelect, type LocationOption } from "@/components/data/LocationSelect"
+import { AdfResultCard } from "@/components/prediction/AdfResultCard"
 import { ArimaParameterBox } from "@/components/prediction/ArimaParameterBox"
 import { HorizonSlider } from "@/components/prediction/HorizonSlider"
 import { IrrigationSelect } from "@/components/prediction/IrrigationSelect"
@@ -15,8 +17,9 @@ import { checkSeriesSelection, selectYears, type DataRange, type SeriesYears } f
 import type { ModelOrder } from "@/types/model"
 import { FORECAST_HORIZON, YEAR_ORDER_ERROR } from "@/types/prediction"
 import type { SeriesIrrigation } from "@/types/production"
+import type { AdfResult } from "@/types/stationarity"
 
-// The page keys this component by location + irrigation, so the years and horizon reset when either changes.
+// The page keys this component by location + irrigation, so the years, horizon and ADF result reset when either changes.
 interface PredictionControlsProps {
   locations: LocationOption[]
   selectedLocationId: string
@@ -56,6 +59,9 @@ export function PredictionControls({
 }: PredictionControlsProps) {
   const setParams = usePredictionParams()
   const [isPending, startTransition] = useTransition()
+  const [isTesting, startTesting] = useTransition()
+  // Not stored: cleared whenever the series or range it was computed for changes.
+  const [adfResult, setAdfResult] = useState<AdfResult | null>(null)
   const [fromText, setFromText] = useState(String(dataRange?.first ?? ""))
   const [toText, setToText] = useState(String(dataRange?.last ?? ""))
   const [horizon, setHorizon] = useState(FORECAST_HORIZON)
@@ -64,6 +70,34 @@ export function PredictionControls({
   const inputError = getInputError(dataRange, fromYear, lastYear)
   const seriesError =
     inputError ?? (dataRange ? getRangeError(seriesYears, dataRange, fromYear, lastYear) : null)
+  const isBusy = isPending || isTesting
+
+  function handleFromChange(value: string) {
+    setFromText(value)
+    setAdfResult(null)
+  }
+
+  function handleToChange(value: string) {
+    setToText(value)
+    setAdfResult(null)
+  }
+
+  function handleAdfTest(d: number) {
+    startTesting(async () => {
+      const result = await runAdfTest({ locationId: selectedLocationId, irrigation, fromYear, toYear: lastYear, d })
+      if (!result.success || !result.data) {
+        toaster.create({ type: "error", title: "Couldn't run the ADF test", description: result.error, closable: true })
+        return
+      }
+      setAdfResult(result.data)
+    })
+  }
+
+  // A fresh test starts again at d = 0, so the previous result is dropped while it runs.
+  function handleAdfStart() {
+    setAdfResult(null)
+    handleAdfTest(0)
+  }
 
   function handleRun() {
     startTransition(async () => {
@@ -83,56 +117,72 @@ export function PredictionControls({
   }
 
   return (
-    <Card.Root position={{ lg: "sticky" }} top={{ lg: "24" }}>
-      <Card.Header>
-        <Card.Title>1. Estimation Setup</Card.Title>
-        <Card.Description>Choose a series, then run the active ARIMA model.</Card.Description>
-      </Card.Header>
-      <Card.Body>
-        <Stack gap="4">
-          <LocationSelect
-            options={locations}
-            value={selectedLocationId}
-            disabled={isPending}
-            onChange={(location) => setParams({ location, irrigation })}
-          />
-          <IrrigationSelect
-            value={irrigation}
-            disabled={isPending}
-            onChange={(value) => setParams({ location: selectedLocationId, irrigation: value })}
-          />
-          {dataRange && (
-            <YearRangeFields
-              from={fromText}
-              to={toText}
-              min={dataRange.first}
-              max={dataRange.last}
-              disabled={isPending}
-              onFromChange={setFromText}
-              onToChange={setToText}
+    <Stack gap="6" position={{ lg: "sticky" }} top={{ lg: "24" }} minW="0">
+      <Card.Root>
+        <Card.Header>
+          <Card.Title>1. Estimation Setup</Card.Title>
+          <Card.Description>Choose a series, then run the active ARIMA model.</Card.Description>
+        </Card.Header>
+        <Card.Body>
+          <Stack gap="4">
+            <LocationSelect
+              options={locations}
+              value={selectedLocationId}
+              disabled={isBusy}
+              onChange={(location) => setParams({ location, irrigation })}
             />
-          )}
-          <HorizonSlider value={horizon} disabled={isPending} onChange={setHorizon} />
-          <ArimaParameterBox model={model} canViewModels={canViewModels} />
-          {seriesError && (
-            <Text textStyle="sm" color="fg.error">
-              {seriesError}
-            </Text>
-          )}
-          {canRun && (
-            <Button
-              colorPalette="brand"
-              width="full"
-              onClick={handleRun}
-              loading={isPending}
-              loadingText="Running…"
-              disabled={!model || !!inputError}
-            >
-              <LuPlay /> Run Estimation
-            </Button>
-          )}
-        </Stack>
-      </Card.Body>
-    </Card.Root>
+            <IrrigationSelect
+              value={irrigation}
+              disabled={isBusy}
+              onChange={(value) => setParams({ location: selectedLocationId, irrigation: value })}
+            />
+            {dataRange && (
+              <YearRangeFields
+                from={fromText}
+                to={toText}
+                min={dataRange.first}
+                max={dataRange.last}
+                disabled={isBusy}
+                onFromChange={handleFromChange}
+                onToChange={handleToChange}
+              />
+            )}
+            <HorizonSlider value={horizon} disabled={isBusy} onChange={setHorizon} />
+            <ArimaParameterBox model={model} canViewModels={canViewModels} />
+            {seriesError && (
+              <Text textStyle="sm" color="fg.error">
+                {seriesError}
+              </Text>
+            )}
+            {canRun && (
+              <Flex gap="3" wrap="wrap">
+                <Button
+                  colorPalette="brand"
+                  flex="1 0 auto"
+                  onClick={handleRun}
+                  loading={isPending}
+                  loadingText="Running…"
+                  disabled={!model || !!inputError || isTesting}
+                >
+                  <LuPlay /> Run Estimation
+                </Button>
+                <Button
+                  variant="outline"
+                  colorPalette="brand"
+                  flex="1 0 auto"
+                  onClick={handleAdfStart}
+                  loading={isTesting && !adfResult}
+                  loadingText="Testing…"
+                  disabled={!!inputError || isBusy}
+                >
+                  <LuActivity /> Test Stationarity (ADF)
+                </Button>
+              </Flex>
+            )}
+          </Stack>
+        </Card.Body>
+      </Card.Root>
+      {adfResult && <AdfResultCard result={adfResult} isPending={isTesting} onRetest={handleAdfTest} />}
+    </Stack>
   )
 }
