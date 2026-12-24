@@ -18,7 +18,7 @@ export function evaluateSeries(series: Series, order: ArimaOrder, testSize: numb
   const actual = series.values.slice(split);
   const trainTo = series.years[split - 1];
 
-  const predicted = forecast(trainValues, trainTo, order, testSize).map((point) => point.value);
+  const predicted = forecast(trainValues, trainTo, order, testSize).points.map((point) => point.value);
 
   return {
     trainFrom: series.years[0],

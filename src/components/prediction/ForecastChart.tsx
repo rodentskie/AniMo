@@ -3,18 +3,21 @@
 import { Chart, useChart } from "@chakra-ui/charts"
 import { Box, HStack, Text } from "@chakra-ui/react"
 import { Area, CartesianGrid, ComposedChart, Line, ReferenceLine, Tooltip, XAxis, YAxis, type DotItemDotProps } from "recharts"
+import { formatModelOrder, type ModelOrder } from "@/types/model"
 import type { ForecastChartPoint } from "@/types/prediction"
 
 interface ForecastChartProps {
   data: ForecastChartPoint[]
   lastActualYear: number
+  // The run's order, shown in the estimate's legend label.
+  order: ModelOrder
 }
 
 const THOUSANDS_FORMAT = new Intl.NumberFormat("en-US", { maximumFractionDigits: 1 })
 const FULL_FORMAT = new Intl.NumberFormat("en-US", { maximumFractionDigits: 2 })
 
 const ACTUAL_LABEL = "Historical Production (MT)"
-const ESTIMATE_LABEL = "ARIMA Estimated Production (MT)"
+const estimateLabel = (order: ModelOrder) => `${formatModelOrder(order)} Estimated Production (MT)`
 const BAND_LABEL = "95% Confidence Interval"
 const BAND_OPACITY = 0.2
 
@@ -36,7 +39,7 @@ function renderEstimateDot({ cx, cy, index, stroke, payload }: DotItemDotProps) 
   return <circle key={key} cx={cx} cy={cy} r={3} fill={stroke} stroke={stroke} />
 }
 
-function ForecastLegend() {
+function ForecastLegend({ estimateLabel }: { estimateLabel: string }) {
   return (
     <HStack gap={{ base: "3", md: "5" }} wrap="wrap" justify="center" textStyle="xs" color="fg.muted">
       <HStack gap="1.5">
@@ -45,7 +48,7 @@ function ForecastLegend() {
       </HStack>
       <HStack gap="1.5">
         <Box w="5" borderTopWidth="2px" borderStyle="dashed" borderColor="chart.estimate" />
-        <Text>{ESTIMATE_LABEL}</Text>
+        <Text>{estimateLabel}</Text>
       </HStack>
       <HStack gap="1.5">
         <Box w="5" borderTopWidth="2px" borderColor="chart.actual" />
@@ -55,12 +58,13 @@ function ForecastLegend() {
   )
 }
 
-export function ForecastChart({ data, lastActualYear }: ForecastChartProps) {
+export function ForecastChart({ data, lastActualYear, order }: ForecastChartProps) {
+  const label = estimateLabel(order)
   const chart = useChart({
     data,
     series: [
       { name: "actual", label: ACTUAL_LABEL, color: "chart.actual" },
-      { name: "forecast", label: ESTIMATE_LABEL, color: "chart.estimate", strokeDasharray: "5 5" },
+      { name: "forecast", label, color: "chart.estimate", strokeDasharray: "5 5" },
     ],
   })
 
@@ -100,7 +104,7 @@ export function ForecastChart({ data, lastActualYear }: ForecastChartProps) {
         </ComposedChart>
       </Chart.Root>
       <Box mt="3">
-        <ForecastLegend />
+        <ForecastLegend estimateLabel={label} />
       </Box>
     </Box>
   )

@@ -4,12 +4,14 @@ import NextLink from "next/link"
 import { LuChartSpline } from "react-icons/lu"
 import { AppShell } from "@/components/layout/AppShell"
 import { EstimateKpiRow } from "@/components/prediction/EstimateKpiRow"
+import { FittedParametersLine } from "@/components/prediction/FittedParametersLine"
 import { ForecastChart } from "@/components/prediction/ForecastChart"
 import { ForecastTable } from "@/components/prediction/ForecastTable"
 import { PlantingDecisionCard } from "@/components/prediction/PlantingDecisionCard"
 import { PredictionControls } from "@/components/prediction/PredictionControls"
 import { ProductionOutlookCard } from "@/components/prediction/ProductionOutlookCard"
 import { loadSeries, type Series } from "@/lib/arima/series"
+import { formatOrderWithSelection, parseCoefficients } from "@/lib/fitted-params"
 import { can, requirePermission } from "@/lib/guards"
 import { interpretationSegments, OUTLOOK_NOTE } from "@/lib/outlook-text"
 import { formatModelLabel, getActiveModel, getLocationOptions } from "@/lib/page-options"
@@ -45,7 +47,21 @@ async function getLatestPrediction(locationId: string, irrigation: SeriesIrrigat
       createdAt: true,
       outlook: true,
       historicalAvg: true,
-      model: { select: { name: true, p: true, d: true, q: true } },
+      p: true,
+      d: true,
+      q: true,
+      selection: true,
+      coefficients: true,
+      sigma2: true,
+      logLik: true,
+      aic: true,
+      aicc: true,
+      candidatesTried: true,
+      testSize: true,
+      mae: true,
+      rmse: true,
+      mape: true,
+      model: { select: { name: true } },
       points: { orderBy: { year: "asc" }, select: { year: true, production: true, lowerBound: true, upperBound: true } },
     },
   })
@@ -58,7 +74,23 @@ async function getLatestPrediction(locationId: string, irrigation: SeriesIrrigat
     upperBound: point.upperBound?.toNumber() ?? null,
   }))
   const forecastAvg = points.reduce((sum, point) => sum + point.production, 0) / points.length
-  return { ...prediction, historicalAvg: prediction.historicalAvg.toNumber(), forecastAvg, points }
+  const { p, d, q, selection, sigma2, logLik, aic, aicc, candidatesTried, testSize, mae, rmse, mape } = prediction
+  return {
+    ...prediction,
+    order: { p, d, q },
+    fit: { coefficients: parseCoefficients(prediction.coefficients), sigma2, logLik, aic, aicc, selection, candidatesTried },
+    metrics: { aicc, testSize, mae, rmse, mape },
+    historicalAvg: prediction.historicalAvg.toNumber(),
+    forecastAvg,
+    points,
+  }
+}
+
+type LatestPrediction = NonNullable<Awaited<ReturnType<typeof getLatestPrediction>>>
+
+// "Default · ARIMA(1, 1, 1)" for an active-model run, "ARIMA(0, 1, 2) · Automatic" otherwise.
+function formatRunLabel({ model, order, fit }: LatestPrediction): string {
+  return model ? formatModelLabel({ name: model.name, ...order }) : formatOrderWithSelection(order, fit)
 }
 
 interface FittedYears {
@@ -150,12 +182,10 @@ function NoEstimateCard({ subtitle }: { subtitle: string }) {
   )
 }
 
-type LatestPrediction = NonNullable<Awaited<ReturnType<typeof getLatestPrediction>>>
-
 function Interpretation({ prediction }: { prediction: LatestPrediction }) {
   return (
     <Text textStyle="sm" color="fg.muted">
-      {interpretationSegments(prediction.model, prediction.points).map((segment, index) =>
+      {interpretationSegments(prediction.order, prediction.points).map((segment, index) =>
         segment.strong ? (
           <Text as="strong" key={index} color="fg" fontWeight="semibold">
             {segment.text}
@@ -175,7 +205,7 @@ function ForecastCard({ subtitle, prediction, series }: { subtitle: string; pred
       <Card.Header>
         <Card.Title>ARIMA Production Estimate</Card.Title>
         <Card.Description>
-          {subtitle} · {formatModelLabel(prediction.model)} · run {runOn}
+          {subtitle} · {formatRunLabel(prediction)} · run {runOn}
         </Card.Description>
       </Card.Header>
       <Card.Body>
@@ -183,7 +213,9 @@ function ForecastCard({ subtitle, prediction, series }: { subtitle: string; pred
           <ForecastChart
             data={toChartData(series, prediction, prediction.points)}
             lastActualYear={prediction.lastActualYear}
+            order={prediction.order}
           />
+          <FittedParametersLine order={prediction.order} fit={prediction.fit} />
           <Interpretation prediction={prediction} />
         </Stack>
       </Card.Body>
@@ -230,7 +262,7 @@ function Results({ subtitle, prediction, series }: { subtitle: string; predictio
   if (!prediction) return <NoEstimateCard subtitle={subtitle} />
   return (
     <Stack gap="6" minW="0">
-      <EstimateKpiRow model={prediction.model} lastActualYear={prediction.lastActualYear} points={prediction.points} />
+      <EstimateKpiRow metrics={prediction.metrics} />
       <ForecastCard subtitle={subtitle} prediction={prediction} series={series} />
       <EstimatesTableCard prediction={prediction} />
       <OutlookCards prediction={prediction} />

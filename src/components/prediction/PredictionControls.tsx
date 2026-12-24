@@ -7,7 +7,12 @@ import { runPrediction } from "@/actions/prediction"
 import { runAdfTest } from "@/actions/stationarity"
 import { LocationSelect, type LocationOption } from "@/components/data/LocationSelect"
 import { AdfResultCard } from "@/components/prediction/AdfResultCard"
-import { ArimaParameterBox } from "@/components/prediction/ArimaParameterBox"
+import {
+  ArimaParameterBox,
+  type ManualOrderErrors,
+  type ManualOrderText,
+  type ParamMode,
+} from "@/components/prediction/ArimaParameterBox"
 import { HorizonSlider } from "@/components/prediction/HorizonSlider"
 import { IrrigationSelect } from "@/components/prediction/IrrigationSelect"
 import { YearRangeFields } from "@/components/prediction/YearRangeFields"
@@ -15,7 +20,7 @@ import { toaster } from "@/components/ui/toaster"
 import { usePredictionParams } from "@/hooks/use-prediction-params"
 import { checkSeriesSelection, selectYears, type DataRange, type SeriesYears } from "@/lib/arima/validate"
 import type { ModelOrder } from "@/types/model"
-import { FORECAST_HORIZON, YEAR_ORDER_ERROR } from "@/types/prediction"
+import { FORECAST_HORIZON, paramsSchema, YEAR_ORDER_ERROR, type PredictionParamsInput } from "@/types/prediction"
 import type { SeriesIrrigation } from "@/types/production"
 import type { AdfResult } from "@/types/stationarity"
 
@@ -32,6 +37,27 @@ interface PredictionControlsProps {
 }
 
 const toYear = (value: string) => (value.trim() === "" ? NaN : Number(value))
+
+const DEFAULT_MANUAL: ManualOrderText = { p: "1", d: "1", q: "1" }
+
+type ParamsResult = { params: PredictionParamsInput; errors: null } | { params: null; errors: ManualOrderErrors }
+
+// The same schema the action uses, so Manual values are checked before they're sent.
+function toParams(mode: ParamMode, manual: ManualOrderText): ParamsResult {
+  if (mode !== "MANUAL") return { params: { mode }, errors: null }
+  const errors: ManualOrderErrors = {}
+  for (const key of ["p", "d", "q"] as const) {
+    if (manual[key].trim() === "") errors[key] = `${key} is required`
+  }
+  const parsed = paramsSchema.safeParse({ mode, p: Number(manual.p), d: Number(manual.d), q: Number(manual.q) })
+  if (!parsed.success) {
+    for (const issue of parsed.error.issues) {
+      const key = issue.path[0]
+      if ((key === "p" || key === "d" || key === "q") && !errors[key]) errors[key] = issue.message
+    }
+  }
+  return parsed.success && Object.keys(errors).length === 0 ? { params: parsed.data, errors: null } : { params: null, errors }
+}
 
 // Without data or whole years there is nothing to send, so Run stays disabled.
 function getInputError(dataRange: DataRange | null, from: number, to: number): string | null {
@@ -65,6 +91,9 @@ export function PredictionControls({
   const [fromText, setFromText] = useState(String(dataRange?.first ?? ""))
   const [toText, setToText] = useState(String(dataRange?.last ?? ""))
   const [horizon, setHorizon] = useState(FORECAST_HORIZON)
+  const [mode, setMode] = useState<ParamMode>("AUTO_AICC")
+  const [manual, setManual] = useState<ManualOrderText>(model ? { p: String(model.p), d: String(model.d), q: String(model.q) } : DEFAULT_MANUAL)
+  const { params, errors: manualErrors } = toParams(mode, manual)
   const fromYear = toYear(fromText)
   const lastYear = toYear(toText)
   const inputError = getInputError(dataRange, fromYear, lastYear)
@@ -100,6 +129,7 @@ export function PredictionControls({
   }
 
   function handleRun() {
+    if (!params) return
     startTransition(async () => {
       const result = await runPrediction({
         locationId: selectedLocationId,
@@ -107,6 +137,7 @@ export function PredictionControls({
         horizon,
         fromYear,
         toYear: lastYear,
+        params,
       })
       if (!result.success) {
         toaster.create({ type: "error", title: "Couldn't run ARIMA", description: result.error, closable: true })
@@ -121,7 +152,7 @@ export function PredictionControls({
       <Card.Root>
         <Card.Header>
           <Card.Title>1. Estimation Setup</Card.Title>
-          <Card.Description>Choose a series, then run the active ARIMA model.</Card.Description>
+          <Card.Description>Choose a series and the ARIMA parameters, then run the estimation.</Card.Description>
         </Card.Header>
         <Card.Body>
           <Stack gap="4">
@@ -148,7 +179,16 @@ export function PredictionControls({
               />
             )}
             <HorizonSlider value={horizon} disabled={isBusy} onChange={setHorizon} />
-            <ArimaParameterBox model={model} canViewModels={canViewModels} />
+            <ArimaParameterBox
+              mode={mode}
+              manual={manual}
+              manualErrors={manualErrors ?? {}}
+              activeModel={model}
+              canViewModels={canViewModels}
+              disabled={isBusy}
+              onModeChange={setMode}
+              onManualChange={setManual}
+            />
             {seriesError && (
               <Text textStyle="sm" color="fg.error">
                 {seriesError}
@@ -162,7 +202,7 @@ export function PredictionControls({
                   onClick={handleRun}
                   loading={isPending}
                   loadingText="Running…"
-                  disabled={!model || !!inputError || isTesting}
+                  disabled={!params || !!inputError || isTesting}
                 >
                   <LuPlay /> Run Estimation
                 </Button>

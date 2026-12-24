@@ -12,6 +12,7 @@ import { loadSeries, type Series } from "@/lib/arima/series"
 import { can, requirePermission } from "@/lib/guards"
 import { getLocationOptions } from "@/lib/page-options"
 import { prisma } from "@/lib/prisma"
+import { parseCoefficients } from "@/lib/fitted-params"
 import { buildReportCsv, formatDatasetSummary } from "@/lib/report"
 import { historicalVsEstimated } from "@/lib/visualizations"
 import { SERIES_LABELS, type SeriesIrrigation } from "@/types/production"
@@ -44,7 +45,21 @@ async function getLatestPrediction(locationId: string, irrigation: SeriesIrrigat
       lastActualYear: true,
       outlook: true,
       historicalAvg: true,
-      model: { select: { p: true, d: true, q: true } },
+      createdAt: true,
+      p: true,
+      d: true,
+      q: true,
+      selection: true,
+      coefficients: true,
+      sigma2: true,
+      logLik: true,
+      aic: true,
+      aicc: true,
+      candidatesTried: true,
+      testSize: true,
+      mae: true,
+      rmse: true,
+      mape: true,
       points: { orderBy: { year: "asc" }, select: { year: true, production: true, lowerBound: true, upperBound: true } },
     },
   })
@@ -57,19 +72,38 @@ async function getLatestPrediction(locationId: string, irrigation: SeriesIrrigat
     upperBound: point.upperBound?.toNumber() ?? null,
   }))
   const forecastAvg = points.reduce((sum, point) => sum + point.production, 0) / (points.length || 1)
-  const { modelId, firstActualYear, lastActualYear, outlook, model } = prediction
+  const { modelId, firstActualYear, lastActualYear, outlook, p, d, q, selection, sigma2, logLik, aic, aicc, candidatesTried } =
+    prediction
   const report: ReportPrediction = {
-    model,
+    model: { p, d, q },
+    fit: { coefficients: parseCoefficients(prediction.coefficients), sigma2, logLik, aic, aicc, selection, candidatesTried },
     lastActualYear,
     outlook,
     historicalAvg: prediction.historicalAvg.toNumber(),
     forecastAvg,
     points,
   }
-  return { modelId, firstActualYear, report }
+  return { modelId, firstActualYear, runEvaluation: runHoldout(prediction), report }
+}
+
+interface RunHoldout {
+  firstActualYear: number | null
+  lastActualYear: number
+  createdAt: Date
+  testSize: number | null
+  mae: number | null
+  rmse: number | null
+  mape: number | null
+}
+
+// The holdout metrics saved with the run, for runs that didn't use a saved model.
+function runHoldout({ firstActualYear, lastActualYear, createdAt, testSize, mae, rmse, mape }: RunHoldout): ReportEvaluation | null {
+  if (firstActualYear === null || testSize === null || mae === null || rmse === null || mape === null) return null
+  return { trainFrom: firstActualYear, trainTo: lastActualYear - testSize, testSize, mae, rmse, mape, evaluatedAt: createdAt }
 }
 
 // Evaluated with the model the estimate used, so the metrics describe the reported numbers.
+// Automatic and Manual runs have no saved model; the report shows their own holdout metrics instead.
 function getLatestEvaluation(modelId: string, locationId: string, irrigation: SeriesIrrigation): Promise<ReportEvaluation | null> {
   return prisma.modelEvaluation.findFirst({
     where: { modelId, locationId, irrigation },
@@ -145,7 +179,9 @@ export default async function ReportsPage({ searchParams }: ReportsPageProps) {
   const canViewEvaluation = can(user, "evaluation:Read")
   const evaluation =
     selected && prediction && canViewEvaluation
-      ? await getLatestEvaluation(prediction.modelId, selected.value, irrigation)
+      ? prediction.modelId
+        ? await getLatestEvaluation(prediction.modelId, selected.value, irrigation)
+        : prediction.runEvaluation
       : null
   const fitted = series && prediction ? fittedSeries(series, prediction.firstActualYear, prediction.report.lastActualYear) : null
   const csv = selected && fitted && prediction ? buildReportCsv(selected.label, irrigation, fitted, prediction.report.points) : null
