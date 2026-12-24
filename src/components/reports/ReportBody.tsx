@@ -4,9 +4,11 @@ import { LuSprout } from "react-icons/lu"
 import { metricItems } from "@/components/evaluation/MetricCards"
 import { ForecastChart } from "@/components/prediction/ForecastChart"
 import { ForecastTable } from "@/components/prediction/ForecastTable"
+import { FittedParametersTable } from "@/components/reports/FittedParametersTable"
 import { ScopeTiles } from "@/components/reports/ScopeTiles"
 import { StationarityDiagnostics, type ReportStationarity } from "@/components/reports/StationarityDiagnostics"
 import type { ProductionOutlook } from "@/generated/prisma/enums"
+import { formatOrderWithSelection } from "@/lib/fitted-params"
 import {
   formatMt,
   formatPercentVsHistorical,
@@ -15,12 +17,13 @@ import {
   OUTLOOK_TEXT,
   percentVsHistorical,
 } from "@/lib/outlook-text"
-import { formatModelOrder, type ModelOrder } from "@/types/model"
-import type { ForecastChartPoint, ForecastPointRow } from "@/types/prediction"
+import type { ModelOrder } from "@/types/model"
+import type { FittedParameters, ForecastChartPoint, ForecastPointRow } from "@/types/prediction"
 import type { EvaluationMetrics } from "@/types/evaluation"
 
 export interface ReportPrediction {
   model: ModelOrder
+  fit: FittedParameters
   lastActualYear: number
   outlook: ProductionOutlook
   historicalAvg: number
@@ -181,7 +184,7 @@ export function ReportBody({
     { label: "Selected Location", value: locationLabel },
     { label: "Irrigation Status", value: irrigationLabel },
     { label: "Historical Dataset Summary", value: datasetSummary },
-    { label: "ARIMA Parameters", value: formatModelOrder(prediction.model) },
+    { label: "ARIMA Parameters", value: formatOrderWithSelection(prediction.model, prediction.fit) },
   ]
 
   return (
@@ -194,12 +197,15 @@ export function ReportBody({
         <Section title="Study Scope & Model Configuration">
           <ScopeTiles tiles={tiles} />
         </Section>
+        <Section title="Fitted Parameters">
+          <FittedParametersTable order={prediction.model} fit={prediction.fit} />
+        </Section>
         <Section title="Stationarity Diagnostics (ADF)">
           <StationarityDiagnostics stationarity={stationarity} />
         </Section>
         <Section title="Historical vs. Estimated Production">
           <Box w="full" maxW={CHART_WIDTH} mx="auto" _print={{ w: CHART_WIDTH, maxW: "full" }}>
-            <ForecastChart data={chartData} lastActualYear={prediction.lastActualYear} />
+            <ForecastChart data={chartData} lastActualYear={prediction.lastActualYear} order={prediction.model} />
           </Box>
         </Section>
         <Section title="Estimated Production Table">

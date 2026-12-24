@@ -20,7 +20,7 @@ Table names are lowercase, plural and snake_case. Prisma models keep PascalCase 
 users ──< user_roles >── roles ──< role_policies >── policies ──< policy_statements
 
 locations ──< production_records
-locations ──< predictions >── arima_models
+locations ──< predictions >── arima_models (optional: ACTIVE_MODEL runs only)
 predictions ──< prediction_points
 locations ──< model_evaluations >── arima_models
 users  ──< predictions
@@ -91,6 +91,10 @@ users  ──< dataset_uploads
 - **Combined series**: the per-year sum of `IRRIGATED` + `NON_IRRIGATED`. A year counts only if every irrigation status the location has data for is present that year; otherwise it is a **missing year**, so a partial total never looks like a drop. Production records themselves are never `COMBINED` (they keep `IrrigationStatus`).
 - **Year range**: a prediction or evaluation can use a historical start and end year inside the series' data range. The range is applied before validation, and the historical average for the outlook is computed over it. `Prediction.firstActualYear` / `lastActualYear` record the fitted years (`firstActualYear` is null for rows created before year ranges; those used the whole series); `ModelEvaluation.trainFrom` is the range start.
 - Fitted models cannot be saved or reloaded, so `ArimaModel` stores **configuration only** (`p`, `d`, `q`) and the model is refitted on each prediction or evaluation.
+- **Parameter modes**: `ArimaModel` is the default configuration; a run may use automatic or manual orders. Each `Prediction` stores its own `p`, `d`, `q` and its `selection` (`ParamSelection`): `ACTIVE_MODEL` (the active model; `modelId` is set), `MANUAL` (entered by the user) or `AUTO_AICC`. `modelId` is null for `MANUAL` and `AUTO_AICC` runs. Rows created before parameter modes were backfilled from their model.
+- **Automatic (AICc)** (`src/lib/arima/select.ts`): `d` from `suggestDifferencing`, then `p, q ∈ 0..3` (16 fits), keeping the lowest AICc (ties go to the smaller `p + q`). With `n = N − d` and `k = p + q + 1` (`+ 1` for the mean when `d = 0`): `AICc = −2·logL + 2k + 2k(k+1)/(n − k − 1)`. `candidatesTried` stores how many candidates fitted.
+- **Fit summary** (`src/lib/arima/fit.ts`): the `arima` library only prints its fit summary (with `verbose: true`), so it is captured during `train()` and parsed into `coefficients` (`{ ar, ma, mean }`), `sigma2`, `logLik` and `aic`. If it can't be parsed these stay null, the run still succeeds, and automatic mode approximates `logL` from the one-step error variance. Standard errors are printed as `-nan`, so they are not stored. `arima` is pinned to an exact version, and `npm run check:arima-summary` checks the format.
+- **Run metrics**: every prediction also runs the holdout evaluation (`TEST_SIZE` = 3) for its order and stores `testSize`, `mae`, `rmse`, `mape` (null when the series is too short). `ModelEvaluation` remains the evaluation of saved models.
 - A prediction forecasts `horizon` years (1–15, default 5) after the last year of the selected range. `predict()` returns error variances; the 95% CI is `pred ± 1.96·√variance`.
 - **Production outlook**: compare the average forecast with the historical average of the series. `HIGH` if more than 5% above, `LOW` if more than 5% below, otherwise `MODERATE` (threshold is a constant in code). The UI shows `HIGH` as "Favorable" and derives the planting recommendation text from the outlook.
 - Evaluation: fit on the first `n − testSize` years, predict the last `testSize`, and compute MAE / RMSE / MAPE in our own code.
@@ -265,7 +269,7 @@ model ArimaModel {
   updatedAt DateTime @updatedAt
 
   evaluations ModelEvaluation[]
-  predictions Prediction[]
+  predictions Prediction[] // ACTIVE_MODEL runs only
 
   @@map("arima_models")
 }
@@ -290,9 +294,16 @@ model ModelEvaluation {
   @@map("model_evaluations")
 }
 
+// How a prediction's (p, d, q) was chosen.
+enum ParamSelection {
+  ACTIVE_MODEL
+  MANUAL
+  AUTO_AICC
+}
+
 model Prediction {
   id             String            @id @default(cuid())
-  modelId        String
+  modelId        String?           // the active model used; null for MANUAL / AUTO_AICC runs
   locationId     String
   irrigation      SeriesIrrigation
   firstActualYear Int?             // first year of data the model was fitted on; null for rows created before year ranges
@@ -300,10 +311,24 @@ model Prediction {
   horizon        Int               // number of years forecast
   historicalAvg  Decimal           @db.Decimal(14, 2) // MT, for the outlook
   outlook        ProductionOutlook
+  p              Int
+  d              Int
+  q              Int
+  selection      ParamSelection    @default(ACTIVE_MODEL)
+  coefficients   Json?             // { ar: number[], ma: number[], mean: number }; null when the fit summary can't be read
+  sigma2         Float?            // innovation variance of the fit
+  logLik         Float?
+  aic            Float?
+  aicc           Float?
+  candidatesTried Int?             // AUTO_AICC only: candidate orders fitted
+  testSize       Int?              // holdout years used for the run metrics
+  mae            Float?
+  rmse           Float?
+  mape           Float?
   createdById    String
   createdAt      DateTime          @default(now())
 
-  model     ArimaModel        @relation(fields: [modelId], references: [id], onDelete: Restrict)
+  model     ArimaModel?       @relation(fields: [modelId], references: [id], onDelete: Restrict)
   location  Location          @relation(fields: [locationId], references: [id], onDelete: Restrict)
   createdBy User              @relation(fields: [createdById], references: [id], onDelete: Restrict)
   points    PredictionPoint[]

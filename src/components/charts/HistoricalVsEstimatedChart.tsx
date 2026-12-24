@@ -91,7 +91,7 @@ export function HistoricalVsEstimatedChart({
         </>
       }
     >
-      {prediction ? <ForecastChart data={data} lastActualYear={prediction.lastActualYear} /> : <NoPrediction />}
+      {prediction ? <ForecastChart data={data} lastActualYear={prediction.lastActualYear} order={prediction.model} /> : <NoPrediction />}
     </ChartCard>
   )
 }

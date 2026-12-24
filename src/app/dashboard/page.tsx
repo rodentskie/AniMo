@@ -72,13 +72,17 @@ async function getLatestPrediction(locationId: string, irrigation: Irrigation): 
       locationId: true,
       irrigation: true,
       lastActualYear: true,
-      model: { select: { p: true, d: true, q: true } },
+      p: true,
+      d: true,
+      q: true,
       points: { orderBy: { year: "asc" }, select: { year: true, production: true, lowerBound: true, upperBound: true } },
     },
   })
   if (!prediction) return null
+  const { p, d, q, ...rest } = prediction
   return {
-    ...prediction,
+    ...rest,
+    model: { p, d, q },
     points: prediction.points.map((point) => ({
       year: point.year,
       production: point.production.toNumber(),

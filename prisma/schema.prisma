@@ -130,6 +130,13 @@ enum ProductionOutlook {
   LOW
 }
 
+// How a prediction's (p, d, q) was chosen.
+enum ParamSelection {
+  ACTIVE_MODEL
+  MANUAL
+  AUTO_AICC
+}
+
 model Location {
   id           String   @id @default(cuid())
   province     String
@@ -200,7 +207,7 @@ model ModelEvaluation {
 
 model Prediction {
   id              String            @id @default(cuid())
-  modelId         String
+  modelId         String? // the active model used; null for MANUAL / AUTO_AICC runs
   locationId      String
   irrigation      SeriesIrrigation
   firstActualYear Int? // first year of data the model was fitted on; null for rows created before series options
@@ -208,10 +215,24 @@ model Prediction {
   horizon         Int // number of years forecast
   historicalAvg   Decimal           @db.Decimal(14, 2) // MT, for the outlook
   outlook         ProductionOutlook
+  p               Int
+  d               Int
+  q               Int
+  selection       ParamSelection    @default(ACTIVE_MODEL)
+  coefficients    Json? // { ar: number[], ma: number[], mean: number }; null when the fit summary can't be read
+  sigma2          Float? // innovation variance of the fit
+  logLik          Float?
+  aic             Float?
+  aicc            Float?
+  candidatesTried Int? // AUTO_AICC only: candidate orders fitted
+  testSize        Int? // holdout years used for the run metrics
+  mae             Float?
+  rmse            Float?
+  mape            Float?
   createdById     String
   createdAt       DateTime          @default(now())
 
-  model     ArimaModel        @relation(fields: [modelId], references: [id], onDelete: Restrict)
+  model     ArimaModel?       @relation(fields: [modelId], references: [id], onDelete: Restrict)
   location  Location          @relation(fields: [locationId], references: [id], onDelete: Restrict)
   createdBy User              @relation(fields: [createdById], references: [id], onDelete: Restrict)
   points    PredictionPoint[]

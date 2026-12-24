@@ -51,12 +51,15 @@ async function getLatestPredictions(): Promise<LatestPredictionData[]> {
       locationId: true,
       irrigation: true,
       lastActualYear: true,
-      model: { select: { p: true, d: true, q: true } },
+      p: true,
+      d: true,
+      q: true,
       points: { orderBy: { year: "asc" }, select: { year: true, production: true, lowerBound: true, upperBound: true } },
     },
   })
-  return predictions.map((prediction) => ({
+  return predictions.map(({ p, d, q, ...prediction }) => ({
     ...prediction,
+    model: { p, d, q },
     points: prediction.points.map((point) => ({
       year: point.year,
       production: point.production.toNumber(),

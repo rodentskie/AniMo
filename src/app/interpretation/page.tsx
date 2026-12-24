@@ -37,7 +37,9 @@ async function getLatestPredictions(): Promise<InterpretationSeries[]> {
       firstActualYear: true,
       lastActualYear: true,
       location: { select: { province: true, municipality: true, barangay: true } },
-      model: { select: { p: true, d: true, q: true } },
+      p: true,
+      d: true,
+      q: true,
       points: { orderBy: { year: "asc" }, select: { year: true, production: true, lowerBound: true, upperBound: true } },
     },
   })
@@ -48,7 +50,7 @@ async function getLatestPredictions(): Promise<InterpretationSeries[]> {
     locationId: prediction.locationId,
     locationLabel: formatLocation(prediction.location),
     irrigation: prediction.irrigation,
-    model: prediction.model,
+    model: { p: prediction.p, d: prediction.d, q: prediction.q },
     createdAt: prediction.createdAt,
     outlook: prediction.outlook,
     firstActualYear:

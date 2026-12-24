@@ -1,13 +1,9 @@
 import "server-only";
-import ARIMA from "arima";
+import { fitArima, type ArimaOrder, type FitSummary } from "@/lib/arima/fit";
+
+export type { ArimaOrder } from "@/lib/arima/fit";
 
 const Z_95 = 1.96;
-
-export interface ArimaOrder {
-  p: number;
-  d: number;
-  q: number;
-}
 
 export interface ForecastPoint {
   year: number;
@@ -16,18 +12,23 @@ export interface ForecastPoint {
   upper: number;
 }
 
+export interface Forecast {
+  points: ForecastPoint[];
+  summary: FitSummary | null;
+}
+
 export function forecast(
   values: number[],
   lastYear: number,
   order: ArimaOrder,
   horizon: number,
-): ForecastPoint[] {
-  const model = new ARIMA({ ...order, verbose: false });
+): Forecast {
+  const { model, summary } = fitArima(values, order);
 
   try {
-    const [pred, errors] = model.train(values).predict(horizon);
+    const [pred, errors] = model.predict(horizon);
 
-    return pred.map((value, i) => {
+    const points = pred.map((value, i) => {
       const margin = Z_95 * Math.sqrt(errors[i]);
       if (!Number.isFinite(value) || !Number.isFinite(margin)) {
         throw new Error(
@@ -41,6 +42,7 @@ export function forecast(
         upper: value + margin,
       };
     });
+    return { points, summary };
   } finally {
     model.destroy();
   }
