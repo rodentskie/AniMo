@@ -6,13 +6,24 @@ import { Prisma } from "@/generated/prisma/client";
 import { withAuditUser } from "@/lib/audit";
 import { authorize, can, PERMISSION_DENIED_ERROR } from "@/lib/guards";
 import { prisma } from "@/lib/prisma";
-import { diffProductionRows, validateProductionCsv, type ImportDiff } from "@/lib/production-import";
-import { deleteObject, getDownloadUrl, putObject } from "@/lib/r2";
 import {
+  detectDatasetType,
+  diffProductionRows,
+  validateProductionCsv,
+  validateProductionRecords,
+  type ActiveLocation,
+  type ImportDiff,
+  type ValidationResult,
+} from "@/lib/production-import";
+import { deleteObject, getDownloadUrl, putObject } from "@/lib/r2";
+import { readXlsxRecords } from "@/lib/xlsx-import";
+import {
+  DATASET_FILE_TYPES,
   MAX_FILE_NAME_LENGTH,
   MAX_IMPORT_BYTES,
   MAX_REPORTED_ERRORS,
-  type ImportCsvResult,
+  type DatasetFileType,
+  type ImportDatasetResult,
   type ImportRow,
 } from "@/types/dataset-import";
 import type { ActionResult } from "@/types/location";
@@ -110,7 +121,6 @@ function checkImportFile(file: FormDataEntryValue | null): file is File {
 }
 
 function importFileError(file: File): string | null {
-  if (!file.name.toLowerCase().endsWith(".csv")) return "Choose a .csv file";
   if (file.name.length > MAX_FILE_NAME_LENGTH) return `File name must be at most ${MAX_FILE_NAME_LENGTH} characters`;
   if (file.size > MAX_IMPORT_BYTES) return "The file must be 2 MB or smaller";
   return null;
@@ -123,6 +133,16 @@ async function loadImportDiff(rows: ImportRow[]): Promise<ImportDiff> {
     select: { id: true, locationId: true, irrigation: true, year: true, production: true },
   });
   return diffProductionRows(rows, existing);
+}
+
+async function validateImportFile(
+  type: DatasetFileType,
+  bytes: Uint8Array,
+  locations: ActiveLocation[],
+): Promise<ValidationResult> {
+  if (type === "csv") return validateProductionCsv(new TextDecoder().decode(bytes), locations);
+  const records = await readXlsxRecords(bytes);
+  return "fileError" in records ? records : validateProductionRecords(records, locations);
 }
 
 interface ImportWrite {
@@ -174,9 +194,15 @@ function writeImport({ userId, objectKey, file, rowCount, diff }: ImportWrite) {
   );
 }
 
-async function storeAndWrite(write: Omit<ImportWrite, "objectKey">) {
-  const objectKey = `datasets/${new Date().getUTCFullYear()}/${randomUUID()}.csv`;
-  await putObject(objectKey, new Uint8Array(await write.file.arrayBuffer()), "text/csv");
+interface StoredFile {
+  type: DatasetFileType;
+  bytes: Uint8Array;
+}
+
+async function storeAndWrite(write: Omit<ImportWrite, "objectKey">, { type, bytes }: StoredFile) {
+  const { extension, contentType } = DATASET_FILE_TYPES[type];
+  const objectKey = `datasets/${new Date().getUTCFullYear()}/${randomUUID()}${extension}`;
+  await putObject(objectKey, bytes, contentType);
   try {
     return await writeImport({ ...write, objectKey });
   } catch (error) {
@@ -185,21 +211,25 @@ async function storeAndWrite(write: Omit<ImportWrite, "objectKey">) {
   }
 }
 
-export async function importProductionCsv(formData: FormData): Promise<ImportCsvResult> {
+export async function importProductionDataset(formData: FormData): Promise<ImportDatasetResult> {
   const user = await authorize("dataset:Import");
   if (!user) return { success: false, error: PERMISSION_DENIED_ERROR };
 
   const file = formData.get("file");
-  if (!checkImportFile(file)) return { success: false, error: "Choose a CSV file to import" };
+  if (!checkImportFile(file)) return { success: false, error: "Choose a CSV or Excel file to import" };
   const fileError = importFileError(file);
   if (fileError) return { success: false, error: fileError };
 
   try {
+    const bytes = new Uint8Array(await file.arrayBuffer());
+    const detected = detectDatasetType(file.name, bytes);
+    if ("error" in detected) return { success: false, error: detected.error };
+
     const locations = await prisma.location.findMany({
       where: { isActive: true },
       select: { id: true, province: true, municipality: true, barangay: true },
     });
-    const validation = validateProductionCsv(await file.text(), locations);
+    const validation = await validateImportFile(detected.type, bytes, locations);
     if ("fileError" in validation) return { success: false, error: validation.fileError };
     const { rows, errors } = validation;
     if (errors.length > 0) {
@@ -212,7 +242,10 @@ export async function importProductionCsv(formData: FormData): Promise<ImportCsv
       return { success: false, error: `${PERMISSION_DENIED_ERROR}: ${diff.changed.length} rows would update existing records` };
     }
 
-    const upload = await storeAndWrite({ userId: user.id, file, rowCount: rows.length, diff });
+    const upload = await storeAndWrite(
+      { userId: user.id, file, rowCount: rows.length, diff },
+      { type: detected.type, bytes },
+    );
     revalidatePath(DATA_PATH);
     const summary = {
       uploadId: upload.id,

@@ -1,7 +1,7 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
-  serverExternalPackages: ["arima"],
+  serverExternalPackages: ["arima", "exceljs"],
   experimental: {
     authInterrupts: true,
     optimizePackageImports: ["@chakra-ui/react"],

@@ -70,7 +70,7 @@ export const GUIDE_CARDS: GuideCardContent[] = [
     ],
   },
   {
-    title: "How to Import a Dataset",
+    title: "How to Import Datasets (CSV / Excel)",
     text: [
       "Users with import permission click ",
       { text: "Import Dataset", style: "strong", requires: "excel" },

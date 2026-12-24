@@ -1,9 +1,11 @@
 import Papa from "papaparse";
 import {
+  DATASET_FILE_TYPES,
   IMPORT_COLUMNS,
   MAX_IMPORT_ROWS,
   REQUIRED_IMPORT_COLUMNS,
   importRowSchema,
+  type DatasetFileType,
   type ImportColumn,
   type ImportRow,
   type ImportRowError,
@@ -31,12 +33,34 @@ export interface ImportDiff {
 
 export type ValidationResult = { rows: ImportRow[]; errors: ImportRowError[] } | { fileError: string };
 
-interface CsvRecord {
+// One non-empty row of an imported file: its 1-based line (CSV) or sheet row (XLSX) and its cells as text.
+export interface DatasetRecord {
   line: number;
   cells: string[];
 }
 
 const AMBIGUOUS = Symbol("ambiguous");
+
+export const UNSUPPORTED_FILE_ERROR = "Choose a .csv or .xlsx file";
+export const INVALID_XLSX_ERROR = "This file isn't a valid Excel (.xlsx) workbook";
+// Every .xlsx is a zip archive, which starts with a local file header "PK\x03\x04".
+const ZIP_MAGIC = [0x50, 0x4b, 0x03, 0x04];
+const DATASET_TYPES = Object.keys(DATASET_FILE_TYPES) as DatasetFileType[];
+
+function isZip(bytes: Uint8Array): boolean {
+  return ZIP_MAGIC.every((byte, index) => bytes[index] === byte);
+}
+
+// The extension picks the type and the first bytes must agree, so a renamed file is rejected.
+// .xls, .xlsm and other extensions are never accepted.
+export function detectDatasetType(fileName: string, bytes: Uint8Array): { type: DatasetFileType } | { error: string } {
+  const name = fileName.toLowerCase();
+  const type = DATASET_TYPES.find((candidate) => name.endsWith(DATASET_FILE_TYPES[candidate].extension));
+  if (!type) return { error: UNSUPPORTED_FILE_ERROR };
+  if (type === "xlsx" && !isZip(bytes)) return { error: INVALID_XLSX_ERROR };
+  if (type === "csv" && isZip(bytes)) return { error: "This file isn't a CSV file. Save it as .csv, or import it as .xlsx" };
+  return { type };
+}
 
 function normalizePart(part: string | null | undefined): string {
   return (part ?? "").trim().toLowerCase();
@@ -57,7 +81,7 @@ function buildLocationIndex(locations: ActiveLocation[]): Map<string, string | t
 }
 
 // Line numbers assume no quoted field spans several lines, which is never valid in this format anyway.
-function readCsv(text: string): { records: CsvRecord[]; errors: ImportRowError[] } {
+function readCsv(text: string): { records: DatasetRecord[]; errors: ImportRowError[] } {
   const result = Papa.parse<string[]>(text.replace(/^﻿/, ""), { delimiter: ",", skipEmptyLines: false });
   const records = result.data
     .map((cells, index) => ({ line: index + 1, cells }))
@@ -80,7 +104,7 @@ function mapColumns(header: string[]): Map<ImportColumn, number> | { missing: st
 }
 
 function validateRecord(
-  record: CsvRecord,
+  record: DatasetRecord,
   columns: Map<ImportColumn, number>,
   locations: Map<string, string | typeof AMBIGUOUS>,
 ): ImportRow | string {
@@ -100,6 +124,15 @@ function validateRecord(
 
 export function validateProductionCsv(text: string, activeLocations: ActiveLocation[]): ValidationResult {
   const { records, errors } = readCsv(text);
+  return validateProductionRecords(records, activeLocations, errors);
+}
+
+// Shared by CSV and XLSX: the first record is the header, the rest are data rows.
+export function validateProductionRecords(
+  records: DatasetRecord[],
+  activeLocations: ActiveLocation[],
+  errors: ImportRowError[] = [],
+): ValidationResult {
   const [header, ...dataRecords] = records;
   if (!header) return { fileError: "The file is empty" };
   if (dataRecords.length === 0) return { fileError: "The file has no data rows" };

@@ -4,7 +4,7 @@ export const FEATURES = {
   seriesOptions: true, // spec 12: Combined series, historical years and horizon
   adf: true, // spec 13: ADF stationarity test
   paramModes: true, // spec 14: Automatic (AICc) / Manual / Active model
-  excel: false, // spec 15: Excel import and export
+  excel: true, // spec 15: Excel import and export
   pdf: false, // spec 16: PDF report download
   contact: false, // spec 17: Contact Us
   map: false, // spec 18: location map

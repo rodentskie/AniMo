@@ -3,7 +3,7 @@ import type { Metadata } from "next"
 import NextLink from "next/link"
 import { HistoricalDataForm } from "@/components/data/HistoricalDataForm"
 import { HistoricalProductionChart } from "@/components/data/HistoricalProductionChart"
-import { ImportCsvDialog } from "@/components/data/ImportCsvDialog"
+import { ImportDatasetDialog } from "@/components/data/ImportDatasetDialog"
 import type { LocationOption } from "@/components/data/LocationSelect"
 import { ProductionRecordsTable } from "@/components/data/ProductionRecordsTable"
 import { ReadOnlyDataCard } from "@/components/data/ReadOnlyDataCard"
@@ -131,7 +131,7 @@ export default async function DataPage({ searchParams }: DataPageProps) {
     getRecentImports(),
   ])
   const canCreate = can(user, "dataset:Create")
-  const importButton = can(user, "dataset:Import") ? <ImportCsvDialog /> : null
+  const importButton = can(user, "dataset:Import") ? <ImportDatasetDialog /> : null
   // Edit fills the form, so it needs the form (Create) as well as Update.
   const permissions = { canUpdate: canCreate && can(user, "dataset:Update"), canDelete: can(user, "dataset:Delete") }
 
