@@ -3,6 +3,9 @@ import type { ForecastPointRow } from "@/types/prediction"
 import type { ReportCsv } from "@/types/report"
 import { SERIES_LABELS, type SeriesIrrigation } from "@/types/production"
 
+// The report card on the page; the PDF download copies it.
+export const REPORT_CARD_ID = "report-card"
+
 export interface ReportSeries {
   years: number[]
   values: number[]
@@ -21,6 +24,17 @@ export function formatYearSpan(first: number, last: number, count = last - first
   return `${first}–${last} (${count} ${count === 1 ? "yr" : "yrs"})`
 }
 
+// "animo-report-<location>-<series>-<yyyy-mm-dd>.<extension>"
+export function reportFileName(
+  locationLabel: string,
+  irrigation: SeriesIrrigation,
+  extension: "csv" | "pdf",
+  date = new Date(),
+): string {
+  const slug = toFileSlug(`${locationLabel} ${SERIES_LABELS[irrigation]}`)
+  return `animo-report-${slug}-${todayStamp(date)}.${extension}`
+}
+
 // One file: every historical record, then the saved estimates with their 95% bounds.
 export function buildReportCsv(
   locationLabel: string,
@@ -37,9 +51,8 @@ export function buildReportCsv(
     point.lowerBound,
     point.upperBound,
   ])
-  const slug = toFileSlug(`${locationLabel} ${SERIES_LABELS[irrigation]}`)
   return {
-    fileName: `animo-report-${slug}-${todayStamp(date)}.csv`,
+    fileName: reportFileName(locationLabel, irrigation, "csv", date),
     header: ["Year", "Type", "Production (MT)", "95% Lower (MT)", "95% Upper (MT)"],
     rows: [...historical, ...estimated],
   }

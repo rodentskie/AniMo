@@ -261,3 +261,11 @@
   - Export: `src/lib/xlsx-export.ts` loads `exceljs` with a dynamic `import()` on click (its own chunk); sheet "Production", bold frozen header, `#,##0.00`, auto widths, `animo-production-<location>-<yyyy-mm-dd>.xlsx`. `downloadBlob` extracted from `csv-export.ts`
   - Copy: guide card "How to Import Datasets (CSV / Excel)", home module and pipeline stage mention Excel, Recent imports caption no longer says CSV; `database-schema.md` File Storage covers `.xlsx`
   - Not done (depends on an unshipped spec): tour step 5 (spec 20)
+- PDF Report Download (**Dec 26, 2026**) - **Download as PDF** on the report page from UI spec 16; `pdf` feature flag shipped
+  - `src/lib/report-pdf.ts`: `html-to-image` rasterizes each top-level `data-pdf-section` at 2x and `jspdf` places them on A4 portrait (12 mm margins, footer with location, series and page N of M). Sections are never split; one taller than a page is scaled down. Both libraries load with `import()` on click
+  - Captures an offscreen 720px light copy of the report instead of switching the page to light mode, so the page doesn't flash and tables aren't cut off on phones. Responsive styles still follow the viewport, so a phone's PDF has stacked tiles and larger chart labels
+  - Model Evaluation and the closing note are one PDF section, so the note never lands on a page of its own
+  - Safari: each section is drawn 3 times because embedded fonts may not be decoded on the first draw (adds about 2 s per download in every browser). `ForecastChart` passes its capped height through a grid row; it overflowed its box in WebKit, on screen too
+  - `reportFileName` shared by the CSV and PDF; copy updated in the home module, dropdown and report header
+  - Checked in Chrome, Firefox and Playwright WebKit (light, dark, phone, forced failure)
+  - Not done (depends on an unshipped spec): tour step 9 (spec 20)
