@@ -1,12 +1,13 @@
 import { Box, Container, HStack, Link as ChakraLink, Separator, SimpleGrid, Stack, Text } from "@chakra-ui/react"
 import NextLink from "next/link"
 import { Logo } from "@/components/layout/Logo"
-import { FOOTER_COLUMNS, LEGAL_LINKS, type NavLink } from "@/lib/nav"
+import { LEGAL_LINKS, type FooterColumn, type NavLink } from "@/lib/nav"
 
 const ORGANIZATION_FALLBACK = "this deployment"
 
 interface FooterProps {
   organizationName: string | null
+  columns: FooterColumn[]
 }
 
 function ColumnTitle({ children }: { children: React.ReactNode }) {
@@ -31,7 +32,7 @@ function FooterLink({ link, underline = false }: { link: NavLink; underline?: bo
   )
 }
 
-export function Footer({ organizationName }: FooterProps) {
+export function Footer({ organizationName, columns }: FooterProps) {
   const organization = organizationName ?? ORGANIZATION_FALLBACK
 
   return (
@@ -43,7 +44,7 @@ export function Footer({ organizationName }: FooterProps) {
             <Text fontSize="sm">An ARIMA time-series platform for estimating rice production.</Text>
           </Stack>
 
-          {FOOTER_COLUMNS.filter((column) => column.links.length > 0).map((column) => (
+          {columns.filter((column) => column.links.length > 0).map((column) => (
             <Stack key={column.title} as="nav" aria-label={column.title} gap="3">
               <ColumnTitle>{column.title}</ColumnTitle>
               {column.links.map((link) => (

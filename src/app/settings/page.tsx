@@ -1,14 +1,15 @@
-import { Card, Container, Heading, Icon, LinkOverlay, SimpleGrid, Stack, Text } from "@chakra-ui/react"
+import { Badge, Card, Container, Heading, HStack, Icon, LinkOverlay, SimpleGrid, Stack, Text } from "@chakra-ui/react"
 import type { Metadata } from "next"
 import NextLink from "next/link"
 import { redirect } from "next/navigation"
 import type { IconType } from "react-icons"
-import { LuChartLine, LuMapPin, LuPalette, LuUsers } from "react-icons/lu"
+import { LuChartLine, LuMail, LuMapPin, LuPalette, LuUsers } from "react-icons/lu"
 import { AppShell } from "@/components/layout/AppShell"
 import { ChangePasswordForm } from "@/components/settings/ChangePasswordForm"
 import { ProfileForm } from "@/components/settings/ProfileForm"
 import { can } from "@/lib/guards"
-import { APP_MANAGE_SETTINGS } from "@/lib/iam"
+import { APP_MANAGE_SETTINGS, CONTACT_READ } from "@/lib/iam"
+import { prisma } from "@/lib/prisma"
 import { getCurrentUser } from "@/lib/session"
 
 export const metadata: Metadata = {
@@ -22,6 +23,8 @@ interface AdminLink {
   icon: IconType
   permission: string
 }
+
+const MESSAGES_PATH = "/settings/messages"
 
 const ADMIN_LINKS: AdminLink[] = [
   {
@@ -52,6 +55,13 @@ const ADMIN_LINKS: AdminLink[] = [
     icon: LuPalette,
     permission: APP_MANAGE_SETTINGS,
   },
+  {
+    href: MESSAGES_PATH,
+    label: "Messages",
+    description: "Read and manage the inquiries sent from the Contact Us page.",
+    icon: LuMail,
+    permission: CONTACT_READ,
+  },
 ]
 
 export default async function SettingsPage() {
@@ -59,6 +69,7 @@ export default async function SettingsPage() {
   if (!user) redirect("/login")
 
   const adminLinks = ADMIN_LINKS.filter((link) => can(user, link.permission))
+  const unreadCount = can(user, CONTACT_READ) ? await prisma.contactMessage.count({ where: { readAt: null } }) : 0
 
   return (
     <AppShell user={user}>
@@ -108,11 +119,16 @@ export default async function SettingsPage() {
                       <Icon boxSize="6" color="brand.fg">
                         <link.icon />
                       </Icon>
-                      <Card.Title>
-                        <LinkOverlay asChild>
-                          <NextLink href={link.href}>{link.label}</NextLink>
-                        </LinkOverlay>
-                      </Card.Title>
+                      <HStack justify="space-between">
+                        <Card.Title>
+                          <LinkOverlay asChild>
+                            <NextLink href={link.href}>{link.label}</NextLink>
+                          </LinkOverlay>
+                        </Card.Title>
+                        {link.href === MESSAGES_PATH && unreadCount > 0 && (
+                          <Badge colorPalette="accent">{unreadCount} unread</Badge>
+                        )}
+                      </HStack>
                       <Text color="fg.muted" fontSize="sm">
                         {link.description}
                       </Text>

@@ -7,6 +7,8 @@ export interface NavLink {
   href: string
   // False until the page exists (its spec has shipped), so no link is dead.
   available: boolean
+  // IAM action needed to open the page; the link is hidden without it (see AppShell).
+  permission?: string
 }
 
 export interface NavDropdownItem extends NavLink {
@@ -40,6 +42,13 @@ export const ANALYSIS_GUIDE_ITEMS: NavDropdownItem[] = onlyAvailable([
   { label: "About AniMo", subtitle: "Objectives, methodology & scope", href: "/about", available: true },
   { label: "User Guide", subtitle: "Tutorials, terms & FAQ search", href: "/guide", available: true },
   { label: "Definition of Terms", subtitle: "Glossary of key terms", href: "/terms", available: true },
+  {
+    label: "Contact Us",
+    subtitle: "Send project inquiries",
+    href: "/contact",
+    available: FEATURES.contact,
+    permission: "contact:Submit",
+  },
 ])
 
 // Opens the guided tour once spec 20 ships; until then it links to the User Guide.
@@ -75,6 +84,7 @@ export const FOOTER_COLUMNS: FooterColumn[] = [
       { label: "About AniMo & Methodology", href: "/about", available: true },
       { label: "Model Evaluation", href: "/evaluation", available: true },
       { label: "User Guide & FAQ", href: "/guide", available: true },
+      { label: "Contact Us", href: "/contact", available: FEATURES.contact, permission: "contact:Submit" },
     ]),
   },
 ]

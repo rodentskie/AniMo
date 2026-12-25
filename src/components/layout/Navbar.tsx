@@ -19,19 +19,20 @@ import { NavDropdown } from "@/components/layout/NavDropdown"
 import { NAV_LINK_STYLES } from "@/components/layout/nav-styles"
 import { UserMenu, type NavUser } from "@/components/layout/UserMenu"
 import {
-  ANALYSIS_GUIDE_ITEMS,
   ANALYSIS_GUIDE_LABEL,
   GET_STARTED_LINK,
   isActivePath,
   MAIN_LINKS,
+  type NavDropdownItem,
   type NavLink,
 } from "@/lib/nav"
 
 interface NavbarProps {
   user: NavUser
+  guideItems: NavDropdownItem[]
 }
 
-export function Navbar({ user }: NavbarProps) {
+export function Navbar({ user, guideItems }: NavbarProps) {
   const pathname = usePathname()
   const currentPage = (href: string) => (isActivePath(pathname, href) ? "page" : undefined)
 
@@ -59,7 +60,7 @@ export function Navbar({ user }: NavbarProps) {
               </NextLink>
             </ChakraLink>
           ))}
-          <NavDropdown />
+          <NavDropdown items={guideItems} />
         </HStack>
 
         <HStack gap="1">
@@ -70,7 +71,7 @@ export function Navbar({ user }: NavbarProps) {
           )}
           <ColorModeButton />
           <UserMenu user={user} />
-          <MobileMenu currentPage={currentPage} />
+          <MobileMenu guideItems={guideItems} currentPage={currentPage} />
         </HStack>
       </Flex>
     </Box>
@@ -78,10 +79,11 @@ export function Navbar({ user }: NavbarProps) {
 }
 
 interface MobileMenuProps {
+  guideItems: NavDropdownItem[]
   currentPage: (href: string) => "page" | undefined
 }
 
-function MobileMenu({ currentPage }: MobileMenuProps) {
+function MobileMenu({ guideItems, currentPage }: MobileMenuProps) {
   const renderItem = (item: NavLink) => (
     <Menu.Item
       key={item.href}
@@ -106,12 +108,12 @@ function MobileMenu({ currentPage }: MobileMenuProps) {
         <Menu.Positioner>
           <Menu.Content minW="56">
             {MAIN_LINKS.map(renderItem)}
-            {ANALYSIS_GUIDE_ITEMS.length > 0 && (
+            {guideItems.length > 0 && (
               <>
                 <Menu.Separator />
                 <Menu.ItemGroup>
                   <Menu.ItemGroupLabel>{ANALYSIS_GUIDE_LABEL}</Menu.ItemGroupLabel>
-                  {ANALYSIS_GUIDE_ITEMS.map(renderItem)}
+                  {guideItems.map(renderItem)}
                 </Menu.ItemGroup>
               </>
             )}

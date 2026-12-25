@@ -21,10 +21,11 @@ model User {
   createdAt    DateTime  @default(now())
   updatedAt    DateTime  @updatedAt
 
-  roles          UserRole[]
-  predictions    Prediction[]
-  feedback       Feedback[]
-  datasetUploads DatasetUpload[]
+  roles           UserRole[]
+  predictions     Prediction[]
+  feedback        Feedback[]
+  datasetUploads  DatasetUpload[]
+  contactMessages ContactMessage[]
 
   @@map("users")
 }
@@ -270,6 +271,23 @@ model Feedback {
 
   @@index([createdAt])
   @@map("feedback")
+}
+
+// ───────── Contact ─────────
+model ContactMessage {
+  id        String    @id @default(cuid())
+  userId    String
+  name      String // max 100
+  email     String // max 254, as entered
+  subject   String // max 150
+  message   String // max 5000
+  readAt    DateTime?
+  createdAt DateTime  @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Restrict)
+
+  @@index([createdAt])
+  @@map("contact_messages")
 }
 
 // ───────── File Storage ─────────

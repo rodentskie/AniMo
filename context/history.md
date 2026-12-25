@@ -269,3 +269,10 @@
   - `reportFileName` shared by the CSV and PDF; copy updated in the home module, dropdown and report header
   - Checked in Chrome, Firefox and Playwright WebKit (light, dark, phone, forced failure)
   - Not done (depends on an unshipped spec): tour step 9 (spec 20)
+- Contact Us (**Dec 26, 2026**) - `/contact` page and admin inbox from UI spec 17; `contact` feature flag shipped
+  - Schema: `ContactMessage` (`contact_messages`, not audited). The `add_contact_messages` migration also appends `contact:Submit` to the existing `AnalystAccess` and `ViewerAccess` policies, only when missing
+  - IAM: `contact:Submit`, `contact:Read`, `contact:Delete` as constants in `src/lib/iam.ts`; Read and Delete are Admin-only through `*`
+  - `src/actions/contact.ts`: `submitContactMessage` (max 5 per user per hour, a plain count query, so simultaneous requests could slip past), `markContactMessageRead`, `deleteContactMessage`
+  - `/contact`: Project Information card (active locations from the DB) and Send a Message form (name and email prefilled, errors next to the fields)
+  - `/settings/messages`: server-side pagination (20), message dialog with a `mailto:` reply, read/unread toggle and typed-confirmation delete; unread badge on the Settings card. Opening a message doesn't mark it as read. No email is sent
+  - Nav: `NavLink.permission`; `AppShell` filters the dropdown, mobile menu and footer, so Contact Us is hidden without `contact:Submit`

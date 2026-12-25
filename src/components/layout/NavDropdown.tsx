@@ -5,13 +5,17 @@ import NextLink from "next/link"
 import { usePathname } from "next/navigation"
 import { LuChevronDown, LuChevronRight } from "react-icons/lu"
 import { NAV_LINK_ACTIVE_STYLES, NAV_LINK_STYLES } from "@/components/layout/nav-styles"
-import { ANALYSIS_GUIDE_ITEMS, ANALYSIS_GUIDE_LABEL, isActivePath, isAnyActive } from "@/lib/nav"
+import { ANALYSIS_GUIDE_LABEL, isActivePath, isAnyActive, type NavDropdownItem } from "@/lib/nav"
 
-export function NavDropdown() {
+interface NavDropdownProps {
+  items: NavDropdownItem[]
+}
+
+export function NavDropdown({ items }: NavDropdownProps) {
   const pathname = usePathname()
-  if (ANALYSIS_GUIDE_ITEMS.length === 0) return null
+  if (items.length === 0) return null
 
-  const isActive = isAnyActive(pathname, ANALYSIS_GUIDE_ITEMS)
+  const isActive = isAnyActive(pathname, items)
 
   return (
     <Menu.Root positioning={{ placement: "bottom-end" }}>
@@ -31,7 +35,7 @@ export function NavDropdown() {
       <Portal>
         <Menu.Positioner>
           <Menu.Content minW="72" p="2">
-            {ANALYSIS_GUIDE_ITEMS.map((item) => (
+            {items.map((item) => (
               <Menu.Item
                 key={item.href}
                 value={item.href}
