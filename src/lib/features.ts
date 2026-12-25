@@ -6,7 +6,7 @@ export const FEATURES = {
   paramModes: true, // spec 14: Automatic (AICc) / Manual / Active model
   excel: true, // spec 15: Excel import and export
   pdf: true, // spec 16: PDF report download
-  contact: false, // spec 17: Contact Us
+  contact: true, // spec 17: Contact Us
   map: false, // spec 18: location map
   residuals: false, // spec 19: residual diagnostics
   tour: false, // spec 20: guided tour

@@ -8,6 +8,11 @@ const ARN_PREFIX = "animo";
 // Resource `app`: application-wide settings (Settings → Appearance). Admin-only, through `*`.
 export const APP_MANAGE_SETTINGS = "app:ManageSettings";
 
+// Resource `contact`: messages from the Contact Us page. Reading and deleting are Admin-only, through `*`.
+export const CONTACT_SUBMIT = "contact:Submit";
+export const CONTACT_READ = "contact:Read";
+export const CONTACT_DELETE = "contact:Delete";
+
 function escapeRegex(value: string): string {
   return value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 }

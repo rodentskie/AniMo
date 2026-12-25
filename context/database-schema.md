@@ -12,6 +12,7 @@ Table names are lowercase, plural and snake_case. Prisma models keep PascalCase 
 | IAM    | `Role` → `roles`, `UserRole` → `user_roles`, `Policy` → `policies`, `RolePolicy` → `role_policies`, `PolicyStatement` → `policy_statements`                                                         |
 | Domain | `Location` → `locations`, `ProductionRecord` → `production_records`, `ArimaModel` → `arima_models`, `ModelEvaluation` → `model_evaluations`, `Prediction` → `predictions`, `PredictionPoint` → `prediction_points` |
 | Feedback | `Feedback` → `feedback`                                                                                                                                                                           |
+| Contact | `ContactMessage` → `contact_messages` (messages from the Contact Us page, read in Settings → Messages) |
 | Files  | `DatasetUpload` → `dataset_uploads` (raw CSV / XLSX files live in Cloudflare R2)                                                                                                                           |
 | Settings | `AppSetting` → `app_settings` (singleton row: theme preset, default color mode, organization details)                                                                                           |
 | Audit  | `AuditLog` → `audit_logs` (populated by Postgres triggers)                                                                                                                                          |
@@ -25,6 +26,7 @@ predictions ──< prediction_points
 locations ──< model_evaluations >── arima_models
 users  ──< predictions
 users  ──< feedback
+users  ──< contact_messages
 users  ──< dataset_uploads
 ```
 
@@ -65,6 +67,7 @@ users  ──< dataset_uploads
 | `evaluation` | MAE / RMSE / MAPE results (`ModelEvaluation`)      | `Read`, `Run`                                               |
 | `prediction` | Forecast runs                                      | `Read`, `Run`, `Delete`                                     |
 | `feedback`   | User ratings shown on the Evaluation screen        | `Read`, `Submit`, `Delete`                                  |
+| `contact`    | Contact Us messages (`ContactMessage`)             | `Submit`, `Read`, `Delete`                                  |
 | `dashboard`  | Charts and trends                                  | `Read`                                                      |
 | `iam`        | Users, roles, policies                             | `ReadUsers`, `ManageUsers`, `ManageRoles`, `ManagePolicies` |
 | `audit`      | Audit log                                          | `Read`                                                      |
@@ -75,11 +78,12 @@ users  ──< dataset_uploads
 | Role        | Policies                                                                                                                              |
 | ----------- | ------------------------------------------------------------------------------------------------------------------------------------- |
 | **Admin**   | `AdministratorAccess`: `ALLOW *` on `*`                                                                                               |
-| **Analyst** | `ALLOW location:*, dataset:*, model:*, evaluation:*, prediction:Read, prediction:Run, feedback:Read, feedback:Submit, dashboard:Read` on `*` |
-| **Viewer**  | `ALLOW location:Read, dataset:Read, model:Read, evaluation:Read, prediction:Read, prediction:Run, feedback:Read, feedback:Submit, dashboard:Read` on `*` |
+| **Analyst** | `ALLOW location:*, dataset:*, model:*, evaluation:*, prediction:Read, prediction:Run, feedback:Read, feedback:Submit, contact:Submit, dashboard:Read` on `*` |
+| **Viewer**  | `ALLOW location:Read, dataset:Read, model:Read, evaluation:Read, prediction:Read, prediction:Run, feedback:Read, feedback:Submit, contact:Submit, dashboard:Read` on `*` |
 
 - Predictions and feedback are visible to every logged-in user. Only Admin can delete them.
 - Because resources are named per location (`animo:location/<id>`), a policy could later restrict a user to specific locations. For now every policy uses `*`.
+- `contact:Read` and `contact:Delete` are held only by Admin (through `*`). A user can send at most 5 contact messages per hour (counted from `contact_messages`).
 - System roles and policies cannot be deleted.
 - `app:ManageSettings` is held only by Admin (through `*`). **Reading** the app settings needs no permission: every signed-in page uses them to render.
 
@@ -121,6 +125,7 @@ model User {
   predictions    Prediction[]
   feedback       Feedback[]
   datasetUploads DatasetUpload[]
+  contactMessages ContactMessage[]
 
   @@map("users")
 }
@@ -368,6 +373,23 @@ model Feedback {
   @@map("feedback")
 }
 
+// ───────── Contact ─────────
+model ContactMessage {
+  id        String    @id @default(cuid())
+  userId    String
+  name      String // max 100
+  email     String // max 254, as entered
+  subject   String // max 150
+  message   String // max 5000
+  readAt    DateTime?
+  createdAt DateTime  @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Restrict)
+
+  @@index([createdAt])
+  @@map("contact_messages")
+}
+
 // ───────── File Storage ─────────
 model DatasetUpload {
   id            String   @id @default(cuid())
@@ -445,7 +467,7 @@ model AuditLog {
 
 - Implemented with Postgres triggers that write to `audit_logs` on `INSERT` / `UPDATE` / `DELETE`. `tableName` stores the database table name (e.g. `users`), not the Prisma model name.
 - **Audited tables:** `users`, `user_roles`, `roles`, `role_policies`, `policies`, `policy_statements`, `locations`, `production_records`, `arima_models`, `app_settings`.
-- **Not audited:** `predictions` and `prediction_points` (never edited; already have `createdById`), `model_evaluations` (derived data), `feedback` (never edited; already has `userId`), `dataset_uploads` (never edited; already has `uploadedById`; the `production_records` rows an import writes are still audited), `login_attempts` (already a log), `audit_logs`.
+- **Not audited:** `predictions` and `prediction_points` (never edited; already have `createdById`), `model_evaluations` (derived data), `feedback` (never edited; already has `userId`), `contact_messages` (already has `userId`; only `readAt` changes), `dataset_uploads` (never edited; already has `uploadedById`; the `production_records` rows an import writes are still audited), `login_attempts` (already a log), `audit_logs`.
 - The trigger removes `passwordHash` from `users` rows before storing `oldData` / `newData`.
 - **Who made the change:** application writes run inside `prisma.$transaction` that first runs `SELECT set_config('app.user_id', <userId>, true)`. The trigger reads `current_setting('app.user_id', true)` into `changedById`. Writes without it (seed, manual SQL) store `null`.
 - Join tables (`user_roles`, `role_policies`) have no `id`, so `recordId` is the composite key joined with `:` (e.g. `<userId>:<roleId>`).
