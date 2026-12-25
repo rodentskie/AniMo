@@ -72,8 +72,8 @@ const MODULES: Module[] = [
     available: true,
   },
   {
-    label: "Reports",
-    description: "Summarize production history, estimates and model accuracy in one printable report.",
+    label: "Downloadable Reports",
+    description: "Summarize production history, estimates and model accuracy in one report, and download it as PDF or CSV.",
     linkLabel: "Open Reports",
     href: "/reports",
     icon: LuFileText,

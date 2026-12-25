@@ -6,6 +6,7 @@ import { usePathname, useRouter } from "next/navigation"
 import { LuFileSpreadsheet, LuPrinter } from "react-icons/lu"
 import { LocationSelect, type LocationOption } from "@/components/data/LocationSelect"
 import { IrrigationSelect } from "@/components/prediction/IrrigationSelect"
+import { DownloadPdfButton } from "@/components/reports/DownloadPdfButton"
 import { usePrintLightMode } from "@/hooks/use-print-light-mode"
 import { downloadCsv, toCsv } from "@/lib/csv-export"
 import type { SeriesIrrigation } from "@/types/production"
@@ -15,7 +16,7 @@ interface ReportHeaderProps {
   locations: LocationOption[]
   selectedLocationId: string | null
   irrigation: SeriesIrrigation
-  // Null when there is no estimate to report; both buttons are disabled then.
+  // Null when there is no estimate to report; all three buttons are disabled then.
   csv: ReportCsv | null
 }
 
@@ -49,11 +50,7 @@ function PageTitle() {
           Report Generation &amp; Downloads
         </Heading>
         <Text color="fg.muted">
-          Print the complete statistical report (use{" "}
-          <Text as="strong" color="fg" fontWeight="semibold">
-            Save as PDF
-          </Text>{" "}
-          in the print dialog) or export raw and estimated figures as CSV.
+          Download the complete statistical report as PDF, export raw and estimated figures as CSV, or print directly.
         </Text>
       </Stack>
     </Stack>
@@ -63,6 +60,7 @@ function PageTitle() {
 export function ReportHeader({ locations, selectedLocationId, irrigation, csv }: ReportHeaderProps) {
   const setParams = useReportParams()
   usePrintLightMode()
+  const locationLabel = locations.find((option) => option.value === selectedLocationId)?.label ?? null
 
   function handleCsv() {
     if (!csv) return
@@ -75,11 +73,12 @@ export function ReportHeader({ locations, selectedLocationId, irrigation, csv }:
         <Flex gap="4" justify="space-between" align={{ base: "stretch", md: "flex-end" }} direction={{ base: "column", md: "row" }}>
           <PageTitle />
           <HStack gap="2" flexShrink="0" wrap="wrap">
-            <Button variant="outline" onClick={() => window.print()} disabled={!csv}>
-              <LuPrinter /> Print Report
-            </Button>
+            <DownloadPdfButton locationLabel={locationLabel} irrigation={irrigation} disabled={!csv} />
             <Button variant="subtle" colorPalette="brand" onClick={handleCsv} disabled={!csv}>
               <LuFileSpreadsheet /> Export as CSV
+            </Button>
+            <Button variant="outline" onClick={() => window.print()} disabled={!csv}>
+              <LuPrinter /> Print Report
             </Button>
           </HStack>
         </Flex>

@@ -70,7 +70,14 @@ export function ForecastChart({ data, lastActualYear, order }: ForecastChartProp
 
   return (
     <Box>
-      <Chart.Root maxH="md" chart={chart}>
+      {/* The grid row passes the capped height on; Safari sizes the chart from the uncapped one otherwise. */}
+      <Chart.Root
+        maxH="md"
+        display="grid"
+        gridTemplateColumns="minmax(0, 1fr)"
+        gridTemplateRows="minmax(0, 1fr)"
+        chart={chart}
+      >
         <ComposedChart responsive data={chart.data} margin={{ left: 0, right: 16, top: 8 }}>
           <CartesianGrid stroke={chart.color("border.subtle")} vertical={false} />
           <XAxis dataKey={chart.key("year")} axisLine={false} tickLine={false} tickMargin={8} />
