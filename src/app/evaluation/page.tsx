@@ -2,17 +2,16 @@ import { Card, Container, Grid, Heading, Stack, Text } from "@chakra-ui/react"
 import type { Metadata } from "next"
 import { PageHeader } from "@/components/content/PageHeader"
 import { EvaluationControls } from "@/components/evaluation/EvaluationControls"
-import { EvaluationTable } from "@/components/evaluation/EvaluationTable"
 import { MetricCards } from "@/components/evaluation/MetricCards"
+import { ResidualDiagnostics } from "@/components/evaluation/ResidualDiagnostics"
 import { UserFeedbackSection } from "@/components/feedback/UserFeedbackSection"
 import { AppShell } from "@/components/layout/AppShell"
-import { evaluateSeries } from "@/lib/arima/evaluate"
-import { loadSeries, MIN_YEARS, validateSeries, type LoadedSeries, type Series } from "@/lib/arima/series"
+import { loadSeries, MIN_YEARS, validateSeries, type LoadedSeries } from "@/lib/arima/series"
 import { can, requirePermission } from "@/lib/guards"
 import { formatModelLabel, getActiveModel, getLocationOptions } from "@/lib/page-options"
 import { prisma } from "@/lib/prisma"
-import { TEST_SIZE, TEST_SIZE_OPTIONS, type EvaluationPointRow, type TestSize } from "@/types/evaluation"
-import type { ModelOrder } from "@/types/model"
+import { toEvaluationPointRows } from "@/lib/residuals"
+import { TEST_SIZE, TEST_SIZE_OPTIONS, type TestSize } from "@/types/evaluation"
 import { SERIES_LABELS, seriesIrrigationSchema, type SeriesIrrigation } from "@/types/production"
 
 export const metadata: Metadata = {
@@ -27,26 +26,20 @@ function getLatestEvaluation(modelId: string, locationId: string, irrigation: Se
   return prisma.modelEvaluation.findFirst({
     where: { modelId, locationId, irrigation },
     orderBy: { evaluatedAt: "desc" },
-    select: { trainFrom: true, trainTo: true, testSize: true, mae: true, rmse: true, mape: true, evaluatedAt: true },
+    select: {
+      trainFrom: true,
+      trainTo: true,
+      testSize: true,
+      mae: true,
+      rmse: true,
+      mape: true,
+      evaluatedAt: true,
+      points: { orderBy: { year: "asc" }, select: { year: true, actual: true, predicted: true } },
+    },
   })
 }
 
 type LatestEvaluation = NonNullable<Awaited<ReturnType<typeof getLatestEvaluation>>>
-
-// Points aren't stored, so refit on the same years the saved evaluation used.
-// Returns null when the data for those years has changed shape or the model can't fit it.
-function recomputePoints(series: Series, order: ModelOrder, evaluation: LatestEvaluation): EvaluationPointRow[] | null {
-  const lastYear = evaluation.trainTo + evaluation.testSize
-  const indexes = series.years.flatMap((year, i) => (year >= evaluation.trainFrom && year <= lastYear ? [i] : []))
-  if (indexes.length !== lastYear - evaluation.trainFrom + 1) return null
-
-  const window: Series = { years: indexes.map((i) => series.years[i]), values: indexes.map((i) => series.values[i]) }
-  try {
-    return evaluateSeries(window, order, evaluation.testSize).points
-  } catch {
-    return null
-  }
-}
 
 function getSeriesErrors(series: LoadedSeries): Record<TestSize, string | null> {
   const errors = {} as Record<TestSize, string | null>
@@ -77,10 +70,9 @@ function EmptyCard({ title, message }: { title: string; message: string }) {
 interface EvaluationResultsProps {
   subtitle: string
   evaluation: LatestEvaluation
-  points: EvaluationPointRow[] | null
 }
 
-function EvaluationResults({ subtitle, evaluation, points }: EvaluationResultsProps) {
+function EvaluationResults({ subtitle, evaluation }: EvaluationResultsProps) {
   const testFrom = evaluation.trainTo + 1
   const testTo = evaluation.trainTo + evaluation.testSize
   const evaluatedOn = evaluation.evaluatedAt.toLocaleDateString("en-US", { dateStyle: "medium" })
@@ -107,7 +99,7 @@ function EvaluationResults({ subtitle, evaluation, points }: EvaluationResultsPr
         </Text>{" "}
         · evaluated {evaluatedOn}
       </Text>
-      {points && <EvaluationTable points={points} />}
+      <ResidualDiagnostics points={toEvaluationPointRows(evaluation.points)} />
     </Stack>
   )
 }
@@ -126,7 +118,6 @@ export default async function EvaluationPage({ searchParams }: EvaluationPagePro
         model ? getLatestEvaluation(model.id, selected.value, irrigation) : null,
       ])
     : [null, null]
-  const points = series && model && evaluation ? recomputePoints(series, model, evaluation) : null
 
   return (
     <AppShell user={user}>
@@ -154,7 +145,6 @@ export default async function EvaluationPage({ searchParams }: EvaluationPagePro
                 <EvaluationResults
                   subtitle={`${selected.label} · ${SERIES_LABELS[irrigation]}`}
                   evaluation={evaluation}
-                  points={points}
                 />
               ) : (
                 <EmptyCard

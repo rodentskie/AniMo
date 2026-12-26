@@ -36,7 +36,7 @@ export const MAIN_LINKS: NavLink[] = onlyAvailable([
 export const ANALYSIS_GUIDE_LABEL = "Analysis & Guide"
 
 export const ANALYSIS_GUIDE_ITEMS: NavDropdownItem[] = onlyAvailable([
-  { label: "Model Evaluation", subtitle: "MAE, RMSE, MAPE & user feedback", href: "/evaluation", available: true },
+  { label: "Model Evaluation", subtitle: "MAE, RMSE, MAPE & residual checks", href: "/evaluation", available: true },
   { label: "Results & Interpretation", subtitle: "Plain-language ARIMA insights", href: "/interpretation", available: true },
   { label: "Report Generator", subtitle: "PDF, CSV, and printable reports", href: "/reports", available: true },
   { label: "About AniMo", subtitle: "Objectives, methodology & scope", href: "/about", available: true },

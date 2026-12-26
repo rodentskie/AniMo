@@ -14,6 +14,7 @@ import { getLocationOptions } from "@/lib/page-options"
 import { prisma } from "@/lib/prisma"
 import { parseCoefficients } from "@/lib/fitted-params"
 import { buildReportCsv, formatDatasetSummary } from "@/lib/report"
+import { toEvaluationPointRows } from "@/lib/residuals"
 import { historicalVsEstimated } from "@/lib/visualizations"
 import { SERIES_LABELS, type SeriesIrrigation } from "@/types/production"
 import { reportParamsSchema } from "@/types/report"
@@ -96,20 +97,34 @@ interface RunHoldout {
   mape: number | null
 }
 
-// The holdout metrics saved with the run, for runs that didn't use a saved model.
+// The holdout metrics saved with the run, for runs that didn't use a saved model. These runs keep no holdout points.
 function runHoldout({ firstActualYear, lastActualYear, createdAt, testSize, mae, rmse, mape }: RunHoldout): ReportEvaluation | null {
   if (firstActualYear === null || testSize === null || mae === null || rmse === null || mape === null) return null
-  return { trainFrom: firstActualYear, trainTo: lastActualYear - testSize, testSize, mae, rmse, mape, evaluatedAt: createdAt }
+  return { trainFrom: firstActualYear, trainTo: lastActualYear - testSize, testSize, mae, rmse, mape, evaluatedAt: createdAt, points: [] }
 }
 
 // Evaluated with the model the estimate used, so the metrics describe the reported numbers.
 // Automatic and Manual runs have no saved model; the report shows their own holdout metrics instead.
-function getLatestEvaluation(modelId: string, locationId: string, irrigation: SeriesIrrigation): Promise<ReportEvaluation | null> {
-  return prisma.modelEvaluation.findFirst({
+async function getLatestEvaluation(
+  modelId: string,
+  locationId: string,
+  irrigation: SeriesIrrigation,
+): Promise<ReportEvaluation | null> {
+  const evaluation = await prisma.modelEvaluation.findFirst({
     where: { modelId, locationId, irrigation },
     orderBy: { evaluatedAt: "desc" },
-    select: { trainFrom: true, trainTo: true, testSize: true, mae: true, rmse: true, mape: true, evaluatedAt: true },
+    select: {
+      trainFrom: true,
+      trainTo: true,
+      testSize: true,
+      mae: true,
+      rmse: true,
+      mape: true,
+      evaluatedAt: true,
+      points: { orderBy: { year: "asc" }, select: { year: true, actual: true, predicted: true } },
+    },
   })
+  return evaluation && { ...evaluation, points: toEvaluationPointRows(evaluation.points) }
 }
 
 // The years the estimate was fitted on: from `firstActualYear`, or the series start for rows saved before year ranges.

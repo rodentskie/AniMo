@@ -10,7 +10,7 @@ Table names are lowercase, plural and snake_case. Prisma models keep PascalCase 
 | ------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Auth   | `User` → `users`, `LoginAttempt` → `login_attempts`                                                                                                                                                 |
 | IAM    | `Role` → `roles`, `UserRole` → `user_roles`, `Policy` → `policies`, `RolePolicy` → `role_policies`, `PolicyStatement` → `policy_statements`                                                         |
-| Domain | `Location` → `locations`, `ProductionRecord` → `production_records`, `ArimaModel` → `arima_models`, `ModelEvaluation` → `model_evaluations`, `Prediction` → `predictions`, `PredictionPoint` → `prediction_points` |
+| Domain | `Location` → `locations`, `ProductionRecord` → `production_records`, `ArimaModel` → `arima_models`, `ModelEvaluation` → `model_evaluations`, `EvaluationPoint` → `evaluation_points`, `Prediction` → `predictions`, `PredictionPoint` → `prediction_points` |
 | Feedback | `Feedback` → `feedback`                                                                                                                                                                           |
 | Contact | `ContactMessage` → `contact_messages` (messages from the Contact Us page, read in Settings → Messages) |
 | Files  | `DatasetUpload` → `dataset_uploads` (raw CSV / XLSX files live in Cloudflare R2)                                                                                                                           |
@@ -24,6 +24,7 @@ locations ──< production_records
 locations ──< predictions >── arima_models (optional: ACTIVE_MODEL runs only)
 predictions ──< prediction_points
 locations ──< model_evaluations >── arima_models
+model_evaluations ──< evaluation_points
 users  ──< predictions
 users  ──< feedback
 users  ──< contact_messages
@@ -101,7 +102,7 @@ users  ──< dataset_uploads
 - **Run metrics**: every prediction also runs the holdout evaluation (`TEST_SIZE` = 3) for its order and stores `testSize`, `mae`, `rmse`, `mape` (null when the series is too short). `ModelEvaluation` remains the evaluation of saved models.
 - A prediction forecasts `horizon` years (1–15, default 5) after the last year of the selected range. `predict()` returns error variances; the 95% CI is `pred ± 1.96·√variance`.
 - **Production outlook**: compare the average forecast with the historical average of the series. `HIGH` if more than 5% above, `LOW` if more than 5% below, otherwise `MODERATE` (threshold is a constant in code). The UI shows `HIGH` as "Favorable" and derives the planting recommendation text from the outlook.
-- Evaluation: fit on the first `n − testSize` years, predict the last `testSize`, and compute MAE / RMSE / MAPE in our own code.
+- Evaluation: fit on the first `n − testSize` years, predict the last `testSize`, and compute MAE / RMSE / MAPE in our own code. Each held-out year is saved in `evaluation_points` for the residual diagnostics (residual = actual − predicted); evaluations created before that table have no points.
 - **ADF stationarity test** (`src/lib/arima/adf.ts`): Augmented Dickey-Fuller with a constant only, lags chosen by AIC, MacKinnon critical values and p-values (ported from statsmodels), matching `adfuller(x, regression="c", autolag="AIC")`. It is computed on demand (Estimation page, report) from the series and year range and **never stored**: no table or column. `suggestDifferencing` tests d = 0, 1, 2 and stops at the first stationary result (p < 0.05). `npm run check:adf` compares it with statsmodels reference values.
 - Series (or selected ranges) with missing years, or with fewer than about 10 years of data, cannot be modelled; the UI flags this (checked in code, not in the schema).
 
@@ -299,9 +300,24 @@ model ModelEvaluation {
 
   model    ArimaModel @relation(fields: [modelId], references: [id], onDelete: Cascade)
   location Location   @relation(fields: [locationId], references: [id], onDelete: Cascade)
+  points   EvaluationPoint[]
 
   @@index([modelId, locationId, irrigation])
   @@map("model_evaluations")
+}
+
+// One held-out year of an evaluation. Residual = actual − predicted.
+model EvaluationPoint {
+  id           String  @id @default(cuid())
+  evaluationId String
+  year         Int
+  actual       Decimal @db.Decimal(14, 2)
+  predicted    Decimal @db.Decimal(14, 2)
+
+  evaluation ModelEvaluation @relation(fields: [evaluationId], references: [id], onDelete: Cascade)
+
+  @@unique([evaluationId, year])
+  @@map("evaluation_points")
 }
 
 // How a prediction's (p, d, q) was chosen.
@@ -472,7 +488,7 @@ model AuditLog {
 
 - Implemented with Postgres triggers that write to `audit_logs` on `INSERT` / `UPDATE` / `DELETE`. `tableName` stores the database table name (e.g. `users`), not the Prisma model name.
 - **Audited tables:** `users`, `user_roles`, `roles`, `role_policies`, `policies`, `policy_statements`, `locations`, `production_records`, `arima_models`, `app_settings`.
-- **Not audited:** `predictions` and `prediction_points` (never edited; already have `createdById`), `model_evaluations` (derived data), `feedback` (never edited; already has `userId`), `contact_messages` (already has `userId`; only `readAt` changes), `dataset_uploads` (never edited; already has `uploadedById`; the `production_records` rows an import writes are still audited), `login_attempts` (already a log), `audit_logs`.
+- **Not audited:** `predictions` and `prediction_points` (never edited; already have `createdById`), `model_evaluations` and `evaluation_points` (derived data), `feedback` (never edited; already has `userId`), `contact_messages` (already has `userId`; only `readAt` changes), `dataset_uploads` (never edited; already has `uploadedById`; the `production_records` rows an import writes are still audited), `login_attempts` (already a log), `audit_logs`.
 - The trigger removes `passwordHash` from `users` rows before storing `oldData` / `newData`.
 - **Who made the change:** application writes run inside `prisma.$transaction` that first runs `SELECT set_config('app.user_id', <userId>, true)`. The trigger reads `current_setting('app.user_id', true)` into `changedById`. Writes without it (seed, manual SQL) store `null`.
 - Join tables (`user_roles`, `role_policies`) have no `id`, so `recordId` is the composite key joined with `:` (e.g. `<userId>:<roleId>`).

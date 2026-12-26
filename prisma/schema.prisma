@@ -144,8 +144,8 @@ model Location {
   municipality String?
   barangay     String?
   isActive     Boolean  @default(true)
-  region       String?  // e.g. "Central Luzon · Region III", max 100
-  description  String?  // max 500
+  region       String? // e.g. "Central Luzon · Region III", max 100
+  description  String? // max 500
   latitude     Decimal? @db.Decimal(9, 6)
   longitude    Decimal? @db.Decimal(9, 6)
   imageKey     String?  @unique // R2 key, e.g. "locations/<locationId>/<uuid>.jpg"
@@ -204,11 +204,26 @@ model ModelEvaluation {
   mape        Float
   evaluatedAt DateTime         @default(now())
 
-  model    ArimaModel @relation(fields: [modelId], references: [id], onDelete: Cascade)
-  location Location   @relation(fields: [locationId], references: [id], onDelete: Cascade)
+  model    ArimaModel        @relation(fields: [modelId], references: [id], onDelete: Cascade)
+  location Location          @relation(fields: [locationId], references: [id], onDelete: Cascade)
+  points   EvaluationPoint[]
 
   @@index([modelId, locationId, irrigation])
   @@map("model_evaluations")
+}
+
+// One held-out year of an evaluation. Residual = actual − predicted.
+model EvaluationPoint {
+  id           String  @id @default(cuid())
+  evaluationId String
+  year         Int
+  actual       Decimal @db.Decimal(14, 2)
+  predicted    Decimal @db.Decimal(14, 2)
+
+  evaluation ModelEvaluation @relation(fields: [evaluationId], references: [id], onDelete: Cascade)
+
+  @@unique([evaluationId, year])
+  @@map("evaluation_points")
 }
 
 model Prediction {

@@ -1,4 +1,5 @@
 import { Table } from "@chakra-ui/react"
+import { formatSignedPercent, toResiduals } from "@/lib/residuals"
 import type { EvaluationPointRow } from "@/types/evaluation"
 
 interface EvaluationTableProps {
@@ -21,16 +22,18 @@ export function EvaluationTable({ points }: EvaluationTableProps) {
             <Table.ColumnHeader>Year</Table.ColumnHeader>
             <Table.ColumnHeader textAlign="end">Actual (MT)</Table.ColumnHeader>
             <Table.ColumnHeader textAlign="end">Predicted (MT)</Table.ColumnHeader>
-            <Table.ColumnHeader textAlign="end">Error (MT)</Table.ColumnHeader>
+            <Table.ColumnHeader textAlign="end">Residual (MT)</Table.ColumnHeader>
+            <Table.ColumnHeader textAlign="end">% Error</Table.ColumnHeader>
           </Table.Row>
         </Table.Header>
         <Table.Body>
-          {points.map((point) => (
+          {toResiduals(points).map((point) => (
             <Table.Row key={point.year}>
-              <Table.Cell fontWeight="semibold">{point.year}</Table.Cell>
+              <Table.Cell fontFamily="mono" fontWeight="semibold">{point.year}</Table.Cell>
               <Table.Cell textAlign="end" fontFamily="mono" whiteSpace="nowrap">{FORMAT.format(point.actual)}</Table.Cell>
               <Table.Cell textAlign="end" fontFamily="mono" whiteSpace="nowrap">{FORMAT.format(point.predicted)}</Table.Cell>
-              <Table.Cell textAlign="end" fontFamily="mono" whiteSpace="nowrap">{SIGNED_FORMAT.format(point.predicted - point.actual)}</Table.Cell>
+              <Table.Cell textAlign="end" fontFamily="mono" whiteSpace="nowrap">{SIGNED_FORMAT.format(point.residual)}</Table.Cell>
+              <Table.Cell textAlign="end" fontFamily="mono" whiteSpace="nowrap">{formatSignedPercent(point.percentError)}</Table.Cell>
             </Table.Row>
           ))}
         </Table.Body>

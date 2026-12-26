@@ -283,3 +283,10 @@
   - Settings form: photo changes apply on Save; pasting "lat, lng" from Google Maps fills both coordinate fields. The photo field is hidden without `location:Update`
   - Map: `src/lib/geo/philippines.ts` (Natural Earth 1:50m, public domain, simplified to an SVG path) and `LocationMap.tsx`. Markers can select any active location, not only the 6 with cards. `label-layout.ts` hides a label that would overlap, leaving its dot. The Classic theme has no gold, so its selected marker is green
   - Seed: Nueva Ecija, Pangasinan and South Cotabato, created only when missing
+- Residual Diagnostics (**Dec 26, 2026**) - residual charts, table and bias summary on the Evaluation page and in the report, from UI spec 19; `residuals` feature flag shipped
+  - Schema: `EvaluationPoint` (`evaluation_points`, not audited, unique per evaluation and year, cascades from `model_evaluations`), `add_evaluation_points` migration. Points are `Decimal(14, 2)`, so metrics recomputed from them match the saved ones up to rounding
+  - `runEvaluation` saves the points with a nested `create`; the result shape is unchanged
+  - `src/lib/residuals.ts`: residual = `actual − predicted`, so a positive mean means the model under-estimates
+  - Evaluation page: `ResidualDiagnostics` card with `HoldoutChart` and `ResidualChart`. It reads the saved points instead of refitting the model on every load, so evaluations saved before this change show "Re-run the evaluation to see residual diagnostics."
+  - `EvaluationTable` reused: Error (`predicted − actual`) became Residual (`actual − predicted`), plus % Error
+  - Report and PDF: "Residual Diagnostics" section after Model Evaluation; Automatic and Manual runs keep no points, so their reports don't show it
