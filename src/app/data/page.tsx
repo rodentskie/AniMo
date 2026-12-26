@@ -77,7 +77,7 @@ function toChartData(records: ProductionRecordRow[]): ProductionChartPoint[] {
 
 function DataPageHeader() {
   return (
-    <Stack gap="3">
+    <Stack gap="3" data-tour="data-header">
       <Breadcrumb.Root size="sm">
         <Breadcrumb.List>
           <Breadcrumb.Item>

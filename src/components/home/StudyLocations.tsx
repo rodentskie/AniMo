@@ -193,7 +193,7 @@ export function StudyLocations({ locations, canEstimate }: StudyLocationsProps) 
 
   return (
     <Box as="section" py={{ base: "14", md: "20" }} aria-labelledby="study-locations-title">
-      <Container maxW="7xl" px={{ base: "4", md: "8" }}>
+      <Container data-tour="home-locations" maxW="7xl" px={{ base: "4", md: "8" }}>
         <Flex direction={{ base: "column", md: "row" }} justify="space-between" align={{ base: "start", md: "end" }} gap="4" mb="10">
           <Stack gap="2">
             <Text textStyle="eyebrow">Geographic Focus</Text>

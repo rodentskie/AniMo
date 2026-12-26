@@ -86,7 +86,7 @@ export const PRIVACY_POLICY: LegalDocument = {
           type: "paragraph",
           text: [
             "AniMo uses one essential cookie that keeps you signed in. Your browser also stores your color-mode preference",
-            { text: " and whether you've completed the guided tour", requires: "tour" },
+            { text: " and whether you've seen the guided tour", requires: "tour" },
             ". There are no advertising or analytics cookies.",
           ],
         },

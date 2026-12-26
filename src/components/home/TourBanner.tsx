@@ -1,8 +1,9 @@
-import { Box, Button, Container, Flex, Stack, Text } from "@chakra-ui/react"
+import { Box, Button, Container, Flex, HStack, Stack, Text } from "@chakra-ui/react"
 import NextLink from "next/link"
+import { LuPlay } from "react-icons/lu"
+import { TourButton } from "@/components/tour/TourButton"
 import { USER_GUIDE_LINK } from "@/lib/nav"
 
-// The "Launch Guided Tour" button joins once the guided tour (spec 20) ships.
 export function TourBanner() {
   return (
     <Box as="section" bg="brand.subtle" borderBottomWidth="1px" borderColor="border.subtle">
@@ -17,11 +18,16 @@ export function TourBanner() {
               model accuracy.
             </Text>
           </Stack>
-          {USER_GUIDE_LINK && (
-            <Button asChild variant="outline" rounded="full" flexShrink="0">
-              <NextLink href={USER_GUIDE_LINK.href}>Read User Guide</NextLink>
-            </Button>
-          )}
+          <HStack gap="3" wrap="wrap" flexShrink="0">
+            <TourButton triggerId="banner" variant="solid" rounded="full">
+              <LuPlay /> Launch Guided Tour
+            </TourButton>
+            {USER_GUIDE_LINK && (
+              <Button asChild variant="outline" rounded="full">
+                <NextLink href={USER_GUIDE_LINK.href}>Read User Guide</NextLink>
+              </Button>
+            )}
+          </HStack>
         </Flex>
       </Container>
     </Box>

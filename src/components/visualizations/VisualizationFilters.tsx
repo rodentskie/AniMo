@@ -114,7 +114,7 @@ export function VisualizationFilters({ locations, bounds, range }: Visualization
   const setToYear = useVisualizationsStore((state) => state.setToYear)
 
   return (
-    <Card.Root>
+    <Card.Root data-tour="viz-filters">
       <Card.Body>
         <Stack gap="5">
           <LocationChips locations={locations} />

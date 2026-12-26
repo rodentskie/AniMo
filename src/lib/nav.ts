@@ -7,6 +7,8 @@ export interface NavLink {
   href: string
   // False until the page exists (its spec has shipped), so no link is dead.
   available: boolean
+  // data-tour id, for links the guided tour highlights.
+  tourId?: string
   // IAM action needed to open the page; the link is hidden without it (see AppShell).
   permission?: string
 }
@@ -27,8 +29,8 @@ const availableOrNull = (link: NavLink): NavLink | null => (link.available ? lin
 
 export const MAIN_LINKS: NavLink[] = onlyAvailable([
   { label: "Home", href: "/", available: true },
-  { label: "Dashboard", href: "/dashboard", available: true },
-  { label: "Data", href: "/data", available: true },
+  { label: "Dashboard", href: "/dashboard", available: true, tourId: "nav-dashboard" },
+  { label: "Data", href: "/data", available: true, tourId: "nav-data" },
   { label: "Estimation", href: "/prediction", available: true },
   { label: "Visualizations", href: "/visualizations", available: true },
 ])
@@ -51,14 +53,8 @@ export const ANALYSIS_GUIDE_ITEMS: NavDropdownItem[] = onlyAvailable([
   },
 ])
 
-// Opens the guided tour once spec 20 ships; until then it links to the User Guide.
-export const GET_STARTED_LINK = availableOrNull({ label: "Get Started", href: "/guide", available: true })
-
 export const DASHBOARD_LINK = availableOrNull({ label: "Dashboard", href: "/dashboard", available: true })
 export const USER_GUIDE_LINK = availableOrNull({ label: "User Guide", href: "/guide", available: true })
-
-// The guided tour ships with spec 20; until then its buttons are hidden.
-export const GUIDED_TOUR_AVAILABLE = FEATURES.tour
 
 // In-page anchor for the home page's "How AniMo Works" section.
 export const PIPELINE_SECTION_ID = "how-it-works"

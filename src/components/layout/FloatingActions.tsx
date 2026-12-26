@@ -1,8 +1,9 @@
 "use client"
 
-import { IconButton } from "@chakra-ui/react"
+import { HStack, Icon, IconButton, Text } from "@chakra-ui/react"
 import { useEffect, useState } from "react"
-import { LuArrowUp } from "react-icons/lu"
+import { LuArrowUp, LuCircleHelp } from "react-icons/lu"
+import { TourButton } from "@/components/tour/TourButton"
 
 const SHOW_AFTER_PX = 400
 
@@ -19,29 +20,52 @@ function useScrolledPast(threshold: number): boolean {
   return scrolledPast
 }
 
-// The Interactive Tour pill joins this stack when the guided tour (spec 20) ships.
 export function FloatingActions() {
   const showBackToTop = useScrolledPast(SHOW_AFTER_PX)
-  if (!showBackToTop) return null
 
   return (
-    <IconButton
-      aria-label="Back to top"
+    <HStack
       position="fixed"
       bottom={{ base: "4", md: "6" }}
       right={{ base: "4", md: "6" }}
       zIndex="banner"
-      size="md"
-      rounded="full"
-      variant="outline"
-      bg="bg.surface"
-      color="fg.heading"
-      borderColor="border"
-      boxShadow="md"
+      gap="3"
       _print={{ display: "none" }}
-      onClick={() => window.scrollTo({ top: 0, behavior: "smooth" })}
     >
-      <LuArrowUp />
-    </IconButton>
+      {showBackToTop && (
+        <IconButton
+          aria-label="Back to top"
+          size="md"
+          rounded="full"
+          variant="outline"
+          bg="bg.surface"
+          color="fg.heading"
+          borderColor="border"
+          boxShadow="md"
+          onClick={() => window.scrollTo({ top: 0, behavior: "smooth" })}
+        >
+          <LuArrowUp />
+        </IconButton>
+      )}
+      <TourButton
+        triggerId="floating"
+        aria-label="Interactive Tour"
+        size="md"
+        rounded="full"
+        bg="brand.900"
+        color="white"
+        borderColor="whiteAlpha.300"
+        boxShadow="md"
+        px={{ base: "0", md: "5" }}
+        _hover={{ bg: "brand.800" }}
+      >
+        <Icon color="accent.400">
+          <LuCircleHelp />
+        </Icon>
+        <Text as="span" hideBelow="md">
+          Interactive Tour
+        </Text>
+      </TourButton>
+    </HStack>
   )
 }

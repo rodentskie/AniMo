@@ -1,9 +1,10 @@
 import { Box, Button, Container, Grid, Heading, HStack, Image, Stack, Text } from "@chakra-ui/react"
 import NextImage from "next/image"
 import NextLink from "next/link"
-import { LuArrowRight, LuCompass } from "react-icons/lu"
+import { LuArrowRight, LuCompass, LuPlay } from "react-icons/lu"
 import { MascotGuide } from "@/components/home/MascotGuide"
 import { ScrollToButton } from "@/components/home/ScrollToButton"
+import { TourButton } from "@/components/tour/TourButton"
 import { DASHBOARD_LINK, PIPELINE_SECTION_ID } from "@/lib/nav"
 
 const FALLBACK_LOCATIONS = "the locations your team tracks"
@@ -75,6 +76,9 @@ export function Hero({ locations }: HeroProps) {
               >
                 <LuCompass /> Learn How It Works
               </ScrollToButton>
+              <TourButton triggerId="hero" variant="plain" size="lg" color="accent.300" _hover={{ color: "accent.200" }}>
+                <LuPlay /> Start 10-Step Guided Tutorial
+              </TourButton>
             </HStack>
           </Stack>
 

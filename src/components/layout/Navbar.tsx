@@ -2,7 +2,6 @@
 
 import {
   Box,
-  Button,
   Flex,
   HStack,
   IconButton,
@@ -18,14 +17,18 @@ import { Logo } from "@/components/layout/Logo"
 import { NavDropdown } from "@/components/layout/NavDropdown"
 import { NAV_LINK_STYLES } from "@/components/layout/nav-styles"
 import { UserMenu, type NavUser } from "@/components/layout/UserMenu"
+import { TourButton } from "@/components/tour/TourButton"
+import { useOpenTour } from "@/hooks/use-open-tour"
 import {
   ANALYSIS_GUIDE_LABEL,
-  GET_STARTED_LINK,
   isActivePath,
   MAIN_LINKS,
   type NavDropdownItem,
   type NavLink,
 } from "@/lib/nav"
+
+const GET_STARTED_LABEL = "Get Started"
+const MOBILE_MENU_TRIGGER = "mobile-menu"
 
 interface NavbarProps {
   user: NavUser
@@ -55,7 +58,7 @@ export function Navbar({ user, guideItems }: NavbarProps) {
         <HStack as="nav" aria-label="Main" gap={{ md: "5", lg: "8" }} hideBelow="md">
           {MAIN_LINKS.map((item) => (
             <ChakraLink key={item.href} asChild css={NAV_LINK_STYLES}>
-              <NextLink href={item.href} aria-current={currentPage(item.href)}>
+              <NextLink href={item.href} aria-current={currentPage(item.href)} data-tour={item.tourId}>
                 {item.label}
               </NextLink>
             </ChakraLink>
@@ -64,11 +67,9 @@ export function Navbar({ user, guideItems }: NavbarProps) {
         </HStack>
 
         <HStack gap="1">
-          {GET_STARTED_LINK && (
-            <Button asChild variant="solid" colorPalette="brand" size="sm" mr="2" hideBelow="sm">
-              <NextLink href={GET_STARTED_LINK.href}>{GET_STARTED_LINK.label}</NextLink>
-            </Button>
-          )}
+          <TourButton triggerId="navbar" variant="solid" colorPalette="brand" size="sm" mr="2" hideBelow="sm">
+            {GET_STARTED_LABEL}
+          </TourButton>
           <ColorModeButton />
           <UserMenu user={user} />
           <MobileMenu guideItems={guideItems} currentPage={currentPage} />
@@ -84,6 +85,7 @@ interface MobileMenuProps {
 }
 
 function MobileMenu({ guideItems, currentPage }: MobileMenuProps) {
+  const openTour = useOpenTour()
   const renderItem = (item: NavLink) => (
     <Menu.Item
       key={item.href}
@@ -100,7 +102,7 @@ function MobileMenu({ guideItems, currentPage }: MobileMenuProps) {
   return (
     <Menu.Root>
       <Menu.Trigger asChild>
-        <IconButton aria-label="Open menu" variant="ghost" size="sm" hideFrom="md">
+        <IconButton data-tour-trigger={MOBILE_MENU_TRIGGER} aria-label="Open menu" variant="ghost" size="sm" hideFrom="md">
           <LuMenu />
         </IconButton>
       </Menu.Trigger>
@@ -117,12 +119,10 @@ function MobileMenu({ guideItems, currentPage }: MobileMenuProps) {
                 </Menu.ItemGroup>
               </>
             )}
-            {GET_STARTED_LINK && (
-              <>
-                <Menu.Separator />
-                {renderItem(GET_STARTED_LINK)}
-              </>
-            )}
+            <Menu.Separator />
+            <Menu.Item value="get-started" onSelect={() => openTour(MOBILE_MENU_TRIGGER)}>
+              {GET_STARTED_LABEL}
+            </Menu.Item>
           </Menu.Content>
         </Menu.Positioner>
       </Portal>

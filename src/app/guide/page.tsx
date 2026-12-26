@@ -1,9 +1,11 @@
 import { Container, Stack } from "@chakra-ui/react"
 import type { Metadata } from "next"
 import { redirect } from "next/navigation"
+import { LuPlay } from "react-icons/lu"
 import { PageHeader } from "@/components/content/PageHeader"
 import { GuideSearch } from "@/components/guide/GuideSearch"
 import { AppShell } from "@/components/layout/AppShell"
+import { TourButton } from "@/components/tour/TourButton"
 import { resolveText } from "@/lib/content"
 import { onlyVisible } from "@/lib/features"
 import { FAQS, GUIDE_CARDS, GUIDE_PAGE } from "@/lib/guide-content"
@@ -27,7 +29,6 @@ const faqs: FaqData[] = onlyVisible(FAQS).map((faq, index) => ({
   answer: resolveText(faq.answer),
 }))
 
-// The "Replay 10-Step Tutorial" button joins the header when the guided tour (spec 20) ships.
 export default async function GuidePage() {
   const user = await getCurrentUser()
   if (!user) redirect("/login")
@@ -36,7 +37,16 @@ export default async function GuidePage() {
     <AppShell user={user}>
       <Container maxW="7xl" px={{ base: "4", md: "8" }} py={{ base: "8", md: "12" }}>
         <Stack gap="8">
-          <PageHeader breadcrumb={GUIDE_PAGE.breadcrumb} title={GUIDE_PAGE.title} subtitle={GUIDE_PAGE.subtitle} />
+          <PageHeader
+            breadcrumb={GUIDE_PAGE.breadcrumb}
+            title={GUIDE_PAGE.title}
+            subtitle={GUIDE_PAGE.subtitle}
+            actions={
+              <TourButton triggerId="guide" variant="solid" flexShrink="0">
+                <LuPlay /> {GUIDE_PAGE.replayTutorial}
+              </TourButton>
+            }
+          />
           <GuideSearch cards={cards} faqs={faqs} />
         </Stack>
       </Container>

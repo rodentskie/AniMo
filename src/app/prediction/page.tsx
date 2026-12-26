@@ -1,4 +1,4 @@
-import { Breadcrumb, Card, Container, EmptyState, Grid, Heading, Stack, Text } from "@chakra-ui/react"
+import { Box, Breadcrumb, Card, Container, EmptyState, Grid, Heading, Stack, Text } from "@chakra-ui/react"
 import type { Metadata } from "next"
 import NextLink from "next/link"
 import { LuChartSpline } from "react-icons/lu"
@@ -302,11 +302,13 @@ export default async function PredictionPage({ searchParams }: PredictionPagePro
                 canRun={can(user, "prediction:Run")}
                 canViewModels={can(user, "model:Read")}
               />
-              <Results
-                subtitle={`${selected.label} · ${SERIES_LABELS[irrigation]}`}
-                prediction={prediction}
-                series={series}
-              />
+              <Box data-tour="estimation-results" minW="0">
+                <Results
+                  subtitle={`${selected.label} · ${SERIES_LABELS[irrigation]}`}
+                  prediction={prediction}
+                  series={series}
+                />
+              </Box>
             </Grid>
           )}
         </Stack>

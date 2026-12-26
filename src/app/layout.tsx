@@ -1,5 +1,6 @@
 import type { Metadata } from "next"
 import { JetBrains_Mono, Montserrat, Noto_Sans } from "next/font/google"
+import { TourModal } from "@/components/tour/TourModal"
 import { EmotionRegistry } from "@/components/ui/emotion-registry"
 import { Provider } from "@/components/ui/provider"
 import { Toaster } from "@/components/ui/toaster"
@@ -56,6 +57,7 @@ export default async function RootLayout(props: { children: React.ReactNode }) {
             enableSystem={defaultColorMode === "SYSTEM"}
           >
             {props.children}
+            <TourModal />
             <Toaster />
           </Provider>
         </EmotionRegistry>
