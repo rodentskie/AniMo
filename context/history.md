@@ -290,3 +290,12 @@
   - Evaluation page: `ResidualDiagnostics` card with `HoldoutChart` and `ResidualChart`. It reads the saved points instead of refitting the model on every load, so evaluations saved before this change show "Re-run the evaluation to see residual diagnostics."
   - `EvaluationTable` reused: Error (`predicted − actual`) became Residual (`actual − predicted`), plus % Error
   - Report and PDF: "Residual Diagnostics" section after Model Evaluation; Automatic and Manual runs keep no points, so their reports don't show it
+- Interactive Guided Tour (**Dec 26, 2026**) - 10-step tour across the app from UI spec 20; `tour` feature flag shipped. Last of the UI enhancement specs
+  - `src/stores/tour.ts` (zustand) and `src/lib/tour-steps.ts`; steps without permission are skipped and the counter uses the visible steps ("Step 1 of 5")
+  - `TourModal` lives in the root layout, because `AppShell` remounts on every navigation; `TourProvider` in `AppShell` passes the user's permissions and auto-opens the tour once on `/`
+  - `animo.tour.seen` is saved on open as well as on close, so a reload mid-tour doesn't open it again. The privacy copy says "seen" instead of "completed"
+  - `TourSpotlight`: the ring's large shadow is the backdrop, so the target stays undimmed; positioned directly on the DOM node to follow scroll and resize
+  - Phones: on steps with a target the card sits at the bottom so it doesn't cover the ring; steps 2 and 4 have no ring because the nav links are in the collapsed menu
+  - Browser Back / Forward closes the tour. On close, focus returns to the opening button, or to another visible tour button when that one is on another page
+  - Step text updated for features shipped since the spec: Excel (5), ADF and parameter modes (6), PDF (9)
+  - Checked in Chromium as Admin and as a data-only role; the Classic theme and the seeded Analyst and Viewer roles were not
