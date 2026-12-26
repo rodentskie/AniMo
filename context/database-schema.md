@@ -237,6 +237,11 @@ model Location {
   municipality String?
   barangay     String?
   isActive     Boolean  @default(true)
+  region       String?  // e.g. "Central Luzon · Region III", max 100
+  description  String?  // max 500
+  latitude     Decimal? @db.Decimal(9, 6)
+  longitude    Decimal? @db.Decimal(9, 6)
+  imageKey     String?  @unique // R2 key, e.g. "locations/<locationId>/<uuid>.jpg"
   createdAt    DateTime @default(now())
   updatedAt    DateTime @updatedAt
 
@@ -481,3 +486,5 @@ model AuditLog {
 - Access goes through `src/lib/r2.ts` (`server-only`) using the S3 API (`@aws-sdk/client-s3`, `region: "auto"`, `https://<R2_ACCOUNT_ID>.r2.cloudflarestorage.com`). The API token is scoped to the bucket with Object Read & Write.
 - No public access, `r2.dev` URL or custom domain. Downloads use a presigned `GetObject` URL that expires after 5 minutes, issued only after a `dataset:Read` check.
 - The file is uploaded before the database transaction; if the transaction fails, the object is deleted (best effort).
+- **Location photos** use the `locations/` prefix: `locations/<locationId>/<uuid>.<jpg|png|webp>`, stored in `locations.imageKey`. JPEG, PNG or WebP (checked by magic bytes), up to 2 MB. Replacing or removing a photo, or deleting the location, deletes the old object (best effort).
+- Photos are served by `GET /api/locations/[id]/image`: after a `location:Read` check it redirects (302) to a presigned URL that expires after 5 minutes, and the redirect is cached privately for 4 minutes.

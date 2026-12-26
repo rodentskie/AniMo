@@ -41,6 +41,7 @@ The development server runs at [http://localhost:3000](http://localhost:3000).
 
 ## Image Credits
 
+- Philippines outline on the home page map (`src/lib/geo/philippines.ts`): [Natural Earth](https://www.naturalearthdata.com/) 1:50m admin-0 countries, **public domain**; simplified.
 - Home hero photo (`public/images/hero.jpg`): "[Banaue-terrace.JPG](https://commons.wikimedia.org/wiki/File:Banaue-terrace.JPG)", Banaue Rice Terraces, Ifugao, Philippines, by Roundtheworld (Wikivoyage), via Wikimedia Commons. Released into the **public domain**; resized for the web.
 - Study location photos (`public/images/locations/`), all by Andrew Martin, via Wikimedia Commons, licensed under [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/); cropped and resized for the web:
   - `rice-field-1.jpg`: "[Rice Fields Of Malolos, Bulacan, Philippines](https://commons.wikimedia.org/wiki/File:Rice_Fields_Of_Malolos,_Bulacan,_Philippines_-_panoramio.jpg)"

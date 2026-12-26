@@ -41,6 +41,7 @@ export function LocationRowActions({ location, canUpdate, canDelete }: LocationR
         <>
           <LocationFormDialog
             location={location}
+            canUploadPhoto
             trigger={
               <IconButton aria-label={`Edit ${name}`} size="xs" variant="ghost" disabled={isPending}>
                 <LuPencil />

@@ -144,6 +144,11 @@ model Location {
   municipality String?
   barangay     String?
   isActive     Boolean  @default(true)
+  region       String?  // e.g. "Central Luzon · Region III", max 100
+  description  String?  // max 500
+  latitude     Decimal? @db.Decimal(9, 6)
+  longitude    Decimal? @db.Decimal(9, 6)
+  imageKey     String?  @unique // R2 key, e.g. "locations/<locationId>/<uuid>.jpg"
   createdAt    DateTime @default(now())
   updatedAt    DateTime @updatedAt
 

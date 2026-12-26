@@ -4,6 +4,7 @@ import { AppShell } from "@/components/layout/AppShell"
 import { LocationFormDialog } from "@/components/locations/LocationFormDialog"
 import { LocationsTable } from "@/components/locations/LocationsTable"
 import { can, requirePermission } from "@/lib/guards"
+import { locationImageUrl } from "@/lib/location-image"
 import { prisma } from "@/lib/prisma"
 import type { LocationRow } from "@/types/location"
 
@@ -20,12 +21,20 @@ async function getLocationRows(): Promise<LocationRow[]> {
       municipality: true,
       barangay: true,
       isActive: true,
+      region: true,
+      description: true,
+      latitude: true,
+      longitude: true,
+      imageKey: true,
       _count: { select: { productionRecords: true, predictions: true, evaluations: true } },
     },
   })
 
-  return locations.map(({ _count, ...location }) => ({
+  return locations.map(({ _count, imageKey, latitude, longitude, ...location }) => ({
     ...location,
+    latitude: latitude?.toNumber() ?? null,
+    longitude: longitude?.toNumber() ?? null,
+    imageUrl: locationImageUrl(location.id, imageKey),
     recordCount: _count.productionRecords,
     hasHistory: _count.productionRecords + _count.predictions + _count.evaluations > 0,
   }))
@@ -50,7 +59,7 @@ export default async function LocationsPage() {
               </Heading>
               <Text color="fg.muted">Provinces, municipalities and barangays that production data is recorded for.</Text>
             </Stack>
-            {can(user, "location:Create") && <LocationFormDialog />}
+            {can(user, "location:Create") && <LocationFormDialog canUploadPhoto={permissions.canUpdate} />}
           </HStack>
           <LocationsTable locations={locations} {...permissions} />
         </Stack>

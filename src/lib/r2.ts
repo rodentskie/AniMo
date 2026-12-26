@@ -44,6 +44,13 @@ function contentDisposition(fileName: string): string {
   return `attachment; filename="${ascii}"; filename*=UTF-8''${encodeURIComponent(fileName)}`;
 }
 
+// Presigned URL that displays the object with its stored content type instead of downloading it.
+export function getViewUrl(key: string): Promise<string> {
+  return getSignedUrl(client, new GetObjectCommand({ Bucket: bucket, Key: key }), {
+    expiresIn: DOWNLOAD_URL_TTL_SECONDS,
+  });
+}
+
 export function getDownloadUrl(key: string, fileName: string): Promise<string> {
   const command = new GetObjectCommand({
     Bucket: bucket,

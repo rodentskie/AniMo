@@ -1,11 +1,14 @@
 import "server-only"
 import { prisma } from "@/lib/prisma"
+import { locationImageUrl } from "@/lib/location-image"
 import type { LocationSummary } from "@/types/location-summary"
 
-// Every active location with its production summary, in one query. Sums are cast to float8 and
+type SummaryRow = Omit<LocationSummary, "imageUrl"> & { imageKey: string | null }
+
+// Every active location with its production summary, in one query. Sums and coordinates are cast to float8 and
 // counts to int so the driver returns plain numbers instead of Decimal / bigint.
 export async function getLocationSummaries(): Promise<LocationSummary[]> {
-  return prisma.$queryRaw<LocationSummary[]>`
+  const rows = await prisma.$queryRaw<SummaryRow[]>`
     WITH yearly AS (
       SELECT
         "locationId",
@@ -34,6 +37,11 @@ export async function getLocationSummaries(): Promise<LocationSummary[]> {
       l.province,
       l.municipality,
       l.barangay,
+      l.region,
+      l.description,
+      l.latitude::float8 AS latitude,
+      l.longitude::float8 AS longitude,
+      l."imageKey",
       s.latest_year::int AS "latestYear",
       s.latest_total::float8 AS "latestTotal",
       s.latest_irrigated::float8 AS "latestIrrigated",
@@ -45,4 +53,5 @@ export async function getLocationSummaries(): Promise<LocationSummary[]> {
     WHERE l."isActive"
     ORDER BY l.province, l.municipality NULLS FIRST, l.barangay NULLS FIRST
   `
+  return rows.map(({ imageKey, ...row }) => ({ ...row, imageUrl: locationImageUrl(row.id, imageKey) }))
 }
