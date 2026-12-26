@@ -155,11 +155,12 @@ export function ArimaParameterBox({
         onValueChange={(details) => isParamMode(details.value) && onModeChange(details.value)}
         display="flex"
         width="full"
+        minW="0"
         height="auto"
       >
         <SegmentGroup.Indicator />
         {modes.map((value) => (
-          <SegmentGroup.Item key={value} value={value} flex="1" minW="0" height="auto" py="1.5" justifyContent="center">
+          <SegmentGroup.Item key={value} value={value} flex="1" minW="0" height="auto" px="2" py="1.5" whiteSpace="normal" justifyContent="center">
             <SegmentGroup.ItemText textAlign="center" textStyle="xs">
               {MODE_LABELS[value]}
             </SegmentGroup.ItemText>

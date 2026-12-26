@@ -163,7 +163,8 @@ const CLASSIC: PresetDefinition = {
     (["brand", "accent", "danger"] as const).map((name) => {
       const source = name === "danger" ? "red" : "green"
       const values: Record<PaletteKey, ModeValue> = {
-        solid: { light: ref(`${source}.600`), dark: ref(`${source}.600`) },
+        // 700, not Chakra's 600: white on green.600 is only 3.3:1, below WCAG AA.
+        solid: { light: ref(`${source}.700`), dark: ref(`${source}.700`) },
         contrast: { light: ref("white"), dark: ref("white") },
         fg: { light: ref(`${source}.700`), dark: ref(`${source}.300`) },
         muted: { light: ref(`${source}.200`), dark: ref(`${source}.800`) },

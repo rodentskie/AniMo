@@ -1,16 +1,16 @@
 # AniMo
 
-AniMo is a website for estimating rice yield trends using an ARIMAX time-series model.
+AniMo is a web platform for estimating rice production using an ARIMA time-series model.
 
 ## Features
 
-- Input for rainfall, temperature, farm area, and planting/cropping season
-- Historical rice yield data and trends
-- ARIMAX-based rice yield estimation
-- Graphs/charts to make trends easier to see
-- Display of the estimated yield
-- Accuracy results such as MAE, RMSE, and MAPE
-- Simple dashboard/interface so it is user-friendly
+- Yearly rice production records per location and irrigation status, with CSV and Excel import and export
+- ARIMA-based production estimates with 95% intervals, using automatic, manual or saved (p, d, q) orders
+- Production outlook and planting recommendation
+- Dashboard and interactive charts to make trends easier to see
+- Accuracy results (MAE, RMSE and MAPE) with residual diagnostics
+- Printable reports, with PDF and CSV downloads
+- User guide, glossary and guided tour
 
 ## Mockup
 

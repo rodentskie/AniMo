@@ -30,12 +30,12 @@ const STAGES: Stage[] = [
   {
     title: "ARIMA Model Configuration",
     description:
-      "An administrator sets the model's p, d and q orders in Settings and chooses the one active model that every estimation uses.",
+      "The p, d and q orders are chosen automatically by the lowest AICc, entered manually, or taken from the active model an administrator sets in Settings.",
   },
   {
     title: "Rice Production Estimation",
     description:
-      "The active ARIMA model is fitted to the selected series and forecasts production for the coming years, with a 95% confidence interval around each estimate.",
+      "The ARIMA model is fitted to the selected series and forecasts production for the coming years, with a 95% confidence interval around each estimate.",
   },
   {
     title: "Model Evaluation",

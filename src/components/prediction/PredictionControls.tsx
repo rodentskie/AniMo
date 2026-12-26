@@ -119,6 +119,8 @@ export function PredictionControls({
         return
       }
       setAdfResult(result.data)
+      // d > 0 only comes from "Apply Differencing & Retest", which also applies to a Manual order.
+      if (d > 0 && mode === "MANUAL") setManual((current) => ({ ...current, d: String(d) }))
     })
   }
 

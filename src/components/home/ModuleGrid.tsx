@@ -26,7 +26,7 @@ interface Module extends NavLink {
 const MODULES: Module[] = [
   {
     label: "Interactive Dashboard",
-    description: "A single view of production trends, the latest estimate and the production outlook.",
+    description: "Filter by location, years and irrigation status to see summary figures and production charts.",
     linkLabel: "Open Dashboard",
     href: "/dashboard",
     icon: LuLayoutGrid,
