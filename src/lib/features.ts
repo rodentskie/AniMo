@@ -8,7 +8,7 @@ export const FEATURES = {
   pdf: true, // spec 16: PDF report download
   contact: true, // spec 17: Contact Us
   map: true, // spec 18: location map
-  residuals: false, // spec 19: residual diagnostics
+  residuals: true, // spec 19: residual diagnostics
   tour: false, // spec 20: guided tour
 } as const satisfies Record<string, boolean>
 

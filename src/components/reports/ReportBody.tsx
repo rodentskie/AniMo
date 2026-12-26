@@ -2,6 +2,8 @@ import { Badge, Box, Card, Center, Flex, Heading, Separator, Stack, Text } from 
 import type { ReactNode } from "react"
 import { LuSprout } from "react-icons/lu"
 import { metricItems } from "@/components/evaluation/MetricCards"
+import { ResidualChart } from "@/components/evaluation/ResidualChart"
+import { ResidualSummary } from "@/components/evaluation/ResidualDiagnostics"
 import { ForecastChart } from "@/components/prediction/ForecastChart"
 import { ForecastTable } from "@/components/prediction/ForecastTable"
 import { FittedParametersTable } from "@/components/reports/FittedParametersTable"
@@ -20,7 +22,7 @@ import {
 import { REPORT_CARD_ID } from "@/lib/report"
 import type { ModelOrder } from "@/types/model"
 import type { FittedParameters, ForecastChartPoint, ForecastPointRow } from "@/types/prediction"
-import type { EvaluationMetrics } from "@/types/evaluation"
+import type { EvaluationMetrics, EvaluationPointRow } from "@/types/evaluation"
 
 export interface ReportPrediction {
   model: ModelOrder
@@ -37,6 +39,8 @@ export interface ReportEvaluation extends EvaluationMetrics {
   trainTo: number
   testSize: number
   evaluatedAt: Date
+  // Empty for evaluations saved without holdout points.
+  points: EvaluationPointRow[]
 }
 
 interface ReportBodyProps {
@@ -180,6 +184,17 @@ function Evaluation({ evaluation, canView }: { evaluation: ReportEvaluation | nu
   )
 }
 
+function Residuals({ points }: { points: EvaluationPointRow[] }) {
+  return (
+    <Stack gap="3">
+      <Box w="full" maxW={CHART_WIDTH} mx="auto" _print={{ w: CHART_WIDTH, maxW: "full" }}>
+        <ResidualChart points={points} />
+      </Box>
+      <ResidualSummary points={points} />
+    </Stack>
+  )
+}
+
 export function ReportBody({
   generatedAt,
   locationLabel,
@@ -197,6 +212,14 @@ export function ReportBody({
     { label: "Historical Dataset Summary", value: datasetSummary },
     { label: "ARIMA Parameters", value: formatOrderWithSelection(prediction.model, prediction.fit) },
   ]
+
+  const evaluationSection = (
+    <Section title="Model Evaluation">
+      <Evaluation evaluation={evaluation} canView={canViewEvaluation} />
+    </Section>
+  )
+  const residualPoints = evaluation?.points ?? []
+  const hasResiduals = residualPoints.length > 0
 
   return (
     <Card.Root
@@ -227,11 +250,16 @@ export function ReportBody({
         <Section title="Production Outlook & Planting Recommendation">
           <Outlook prediction={prediction} />
         </Section>
+        {hasResiduals && evaluationSection}
         {/* One PDF section, so the closing note never lands on a page of its own. */}
         <Stack gap="8" data-pdf-section>
-          <Section title="Model Evaluation">
-            <Evaluation evaluation={evaluation} canView={canViewEvaluation} />
-          </Section>
+          {hasResiduals ? (
+            <Section title="Residual Diagnostics">
+              <Residuals points={residualPoints} />
+            </Section>
+          ) : (
+            evaluationSection
+          )}
           <Stack gap="3">
             <Separator />
             <Text textStyle="xs" color="fg.muted" textAlign="center">

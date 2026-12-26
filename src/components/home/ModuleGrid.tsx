@@ -63,8 +63,8 @@ const MODULES: Module[] = [
     available: true,
   },
   {
-    label: "Model Evaluation",
-    description: "Check forecast accuracy with MAE, RMSE and MAPE, and see how users rate AniMo.",
+    label: "Statistical Model Evaluation",
+    description: "Check forecast accuracy using MAE, RMSE, MAPE, and residual diagnostic plots.",
     linkLabel: "Open Evaluation",
     href: "/evaluation",
     icon: LuSquareCheck,

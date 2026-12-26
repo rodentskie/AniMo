@@ -45,9 +45,20 @@ export async function runEvaluation(input: RunEvaluationInput): Promise<ActionRe
     }
 
     // model_evaluations is derived data and isn't audited, so no withAuditUser transaction.
-    const { mae, rmse, mape, trainFrom, trainTo } = result;
+    const { mae, rmse, mape, trainFrom, trainTo, points } = result;
     const evaluation = await prisma.modelEvaluation.create({
-      data: { modelId: model.id, locationId, irrigation, trainFrom, trainTo, testSize, mae, rmse, mape },
+      data: {
+        modelId: model.id,
+        locationId,
+        irrigation,
+        trainFrom,
+        trainTo,
+        testSize,
+        mae,
+        rmse,
+        mape,
+        points: { create: points },
+      },
       select: { id: true },
     });
 
