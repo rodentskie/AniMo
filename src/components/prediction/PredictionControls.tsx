@@ -148,7 +148,7 @@ export function PredictionControls({
   }
 
   return (
-    <Stack gap="6" position={{ lg: "sticky" }} top={{ lg: "24" }} minW="0">
+    <Stack data-tour="estimation-setup" gap="6" position={{ lg: "sticky" }} top={{ lg: "24" }} minW="0">
       <Card.Root>
         <Card.Header>
           <Card.Title>1. Estimation Setup</Card.Title>

@@ -22,7 +22,7 @@ function SpeechBubble({ children }: SpeechBubbleProps) {
   )
 }
 
-function Mascot() {
+export function Mascot() {
   const earColor = { base: "green.500", _dark: "green.400" }
 
   return (

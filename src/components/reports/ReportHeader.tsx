@@ -68,7 +68,7 @@ export function ReportHeader({ locations, selectedLocationId, irrigation, csv }:
   }
 
   return (
-    <Card.Root variant="elevated" _print={{ display: "none" }}>
+    <Card.Root data-tour="report-header" variant="elevated" _print={{ display: "none" }}>
       <Card.Body gap="6">
         <Flex gap="4" justify="space-between" align={{ base: "stretch", md: "flex-end" }} direction={{ base: "column", md: "row" }}>
           <PageTitle />

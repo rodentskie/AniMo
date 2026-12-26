@@ -2,9 +2,11 @@ import { Box, Flex } from "@chakra-ui/react"
 import { FloatingActions } from "@/components/layout/FloatingActions"
 import { Footer } from "@/components/layout/Footer"
 import { Navbar } from "@/components/layout/Navbar"
+import { TourProvider } from "@/components/tour/TourProvider"
 import { getAppSettings } from "@/lib/app-settings"
 import { can } from "@/lib/guards"
 import { ANALYSIS_GUIDE_ITEMS, FOOTER_COLUMNS, type NavLink } from "@/lib/nav"
+import { TOUR_PERMISSIONS } from "@/lib/tour-steps"
 import type { CurrentUser } from "@/types/iam"
 
 interface AppShellProps {
@@ -31,6 +33,7 @@ export async function AppShell({ user, children }: AppShellProps) {
       </Box>
       <Footer organizationName={organizationName} columns={footerColumns} />
       <FloatingActions />
+      <TourProvider permissions={TOUR_PERMISSIONS.filter((permission) => can(user, permission))} />
     </Flex>
   )
 }
