@@ -8,6 +8,7 @@ import {
   Container,
   EmptyState,
   Flex,
+  Grid,
   Heading,
   HStack,
   Image,
@@ -18,16 +19,20 @@ import {
 } from "@chakra-ui/react"
 import NextImage from "next/image"
 import NextLink from "next/link"
-import { useState } from "react"
+import { useRef, useState } from "react"
 import { LuArrowRight, LuMapPin } from "react-icons/lu"
+import { LocationMap } from "@/components/home/LocationMap"
 import { dashboardHref } from "@/lib/dashboard"
 import { DASHBOARD_LINK } from "@/lib/nav"
 import type { LocationSummary } from "@/types/location-summary"
 
-// Generic rice-field photos, picked by card position until locations get their own (spec 18).
+// Generic rice-field photos, picked by card position for locations without their own photo.
 const LOCATION_IMAGES = ["/images/locations/rice-field-1.jpg", "/images/locations/rice-field-2.jpg", "/images/locations/rice-field-3.jpg"]
 
 const MAX_CARDS = 6
+
+// Matches the `lg` breakpoint, where the map sits beside the cards.
+const WIDE_SCREEN_QUERY = "(min-width: 64rem)"
 
 const PRODUCTION_FORMAT = new Intl.NumberFormat("en-US", { maximumFractionDigits: 2 })
 
@@ -36,16 +41,22 @@ const formatTons = (value: number | null) => (value === null ? "—" : `${PRODUC
 const subArea = (location: LocationSummary) =>
   [location.municipality, location.barangay].filter(Boolean).join(" · ")
 
+const caption = (location: LocationSummary) => location.region ?? subArea(location)
+
 const withLocation = (href: string, locationId: string) => `${href}?location=${encodeURIComponent(locationId)}`
 
 interface LocationCardProps {
   location: LocationSummary
-  image: string
+  fallbackImage: string
   isSelected: boolean
   onSelect: () => void
 }
 
-function LocationCard({ location, image, isSelected, onSelect }: LocationCardProps) {
+function LocationCard({ location, fallbackImage, isSelected, onSelect }: LocationCardProps) {
+  // The photo can fail to load: its file may be missing, or the user may not have location:Read.
+  const [failedUrl, setFailedUrl] = useState<string | null>(null)
+  const photoUrl = location.imageUrl === failedUrl ? null : location.imageUrl
+
   return (
     <chakra.button
       type="button"
@@ -65,12 +76,20 @@ function LocationCard({ location, image, isSelected, onSelect }: LocationCardPro
     >
       <Box position="relative" aspectRatio={3 / 2}>
         <Image asChild alt="" objectFit="cover">
-          <NextImage src={image} alt="" fill sizes="(min-width: 62em) 33vw, (min-width: 48em) 50vw, 100vw" />
+          {/* The optimizer doesn't forward cookies, so it can't fetch uploaded photos from the signed-in-only route. */}
+          <NextImage
+            src={photoUrl ?? fallbackImage}
+            alt=""
+            fill
+            unoptimized={photoUrl !== null}
+            onError={() => setFailedUrl(photoUrl)}
+            sizes="(min-width: 48em) 50vw, 100vw"
+          />
         </Image>
       </Box>
       <Stack gap="1" p="5">
         <Text fontSize="sm" color="fg.muted" minH="5" lineClamp={1}>
-          {subArea(location)}
+          {caption(location)}
         </Text>
         <Text fontFamily="heading" fontWeight="bold" fontSize="lg" color="fg.heading">
           {location.province}
@@ -102,7 +121,7 @@ interface SelectedLocationPanelProps {
 }
 
 function SelectedLocationPanel({ location, canEstimate }: SelectedLocationPanelProps) {
-  const area = subArea(location)
+  const area = caption(location)
   const openHref = DASHBOARD_LINK ? dashboardHref({ locationId: location.id }) : withLocation("/data", location.id)
 
   return (
@@ -115,6 +134,11 @@ function SelectedLocationPanel({ location, canEstimate }: SelectedLocationPanelP
           <Heading as="h3" fontSize={{ base: "2xl", md: "3xl" }} color="fg.heading">
             {location.province}
           </Heading>
+          {location.description && (
+            <Text color="fg.muted" maxW="3xl">
+              {location.description}
+            </Text>
+          )}
         </Stack>
 
         <SimpleGrid columns={{ base: 2, md: 4 }} gap="6">
@@ -156,7 +180,16 @@ interface StudyLocationsProps {
 export function StudyLocations({ locations, canEstimate }: StudyLocationsProps) {
   const [selectedId, setSelectedId] = useState(locations[0]?.id)
   const visible = locations.slice(0, MAX_CARDS)
-  const selected = visible.find((location) => location.id === selectedId) ?? visible[0]
+  // Any location can be selected from the map, not only those with a card.
+  const selected = locations.find((location) => location.id === selectedId) ?? locations[0]
+  const panelRef = useRef<HTMLDivElement>(null)
+
+  function handleMarkerSelect(locationId: string) {
+    setSelectedId(locationId)
+    if (window.matchMedia(WIDE_SCREEN_QUERY).matches) return
+    const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches
+    panelRef.current?.scrollIntoView({ behavior: reduceMotion ? "auto" : "smooth", block: "center" })
+  }
 
   return (
     <Box as="section" py={{ base: "14", md: "20" }} aria-labelledby="study-locations-title">
@@ -169,31 +202,38 @@ export function StudyLocations({ locations, canEstimate }: StudyLocationsProps) 
             </Heading>
           </Stack>
           <Text color="fg.muted" maxW="md" textAlign={{ base: "start", md: "end" }}>
-            Select a location card to inspect its historical production summary and launch location-specific analysis.
+            Select a location card or map marker to inspect its historical production summary and launch location-specific analysis.
           </Text>
         </Flex>
 
         {selected ? (
           <>
-            <SimpleGrid columns={{ base: 1, md: 2, lg: 3 }} gap="6">
-              {visible.map((location, index) => (
-                <LocationCard
-                  key={location.id}
-                  location={location}
-                  image={LOCATION_IMAGES[index % LOCATION_IMAGES.length]}
-                  isSelected={location.id === selected.id}
-                  onSelect={() => setSelectedId(location.id)}
-                />
-              ))}
-            </SimpleGrid>
-            {locations.length > MAX_CARDS && (
-              <ChakraLink asChild mt="4" fontWeight="semibold" color="brand.fg">
-                <NextLink href="/data">
-                  View all in Data <LuArrowRight />
-                </NextLink>
-              </ChakraLink>
-            )}
-            <SelectedLocationPanel location={selected} canEstimate={canEstimate} />
+            <Grid templateColumns={{ base: "minmax(0, 1fr)", lg: "minmax(0, 1fr) 26rem" }} gap="6" alignItems="start">
+              <Box>
+                <SimpleGrid columns={{ base: 1, md: 2 }} gap="6">
+                  {visible.map((location, index) => (
+                    <LocationCard
+                      key={location.id}
+                      location={location}
+                      fallbackImage={LOCATION_IMAGES[index % LOCATION_IMAGES.length]}
+                      isSelected={location.id === selected.id}
+                      onSelect={() => setSelectedId(location.id)}
+                    />
+                  ))}
+                </SimpleGrid>
+                {locations.length > MAX_CARDS && (
+                  <ChakraLink asChild mt="4" fontWeight="semibold" color="brand.fg">
+                    <NextLink href="/data">
+                      View all in Data <LuArrowRight />
+                    </NextLink>
+                  </ChakraLink>
+                )}
+              </Box>
+              <LocationMap locations={locations} selectedId={selected.id} onSelect={handleMarkerSelect} />
+            </Grid>
+            <Box ref={panelRef}>
+              <SelectedLocationPanel location={selected} canEstimate={canEstimate} />
+            </Box>
           </>
         ) : (
           <EmptyState.Root borderWidth="1px" borderColor="border.subtle" rounded="xl" bg="bg.surface">

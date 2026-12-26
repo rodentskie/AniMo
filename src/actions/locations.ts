@@ -1,10 +1,15 @@
 "use server";
 
+import { randomUUID } from "node:crypto";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { Prisma } from "@/generated/prisma/client";
 import { withAuditUser } from "@/lib/audit";
 import { authorize, PERMISSION_DENIED_ERROR } from "@/lib/guards";
+import { detectImageType } from "@/lib/location-image";
+import { prisma } from "@/lib/prisma";
+import { deleteObject, putObject } from "@/lib/r2";
+import { LOCATION_IMAGE_TYPES, MAX_LOCATION_IMAGE_BYTES } from "@/types/location-image";
 import { locationIdSchema, locationSchema, type ActionResult, type LocationData, type LocationInput } from "@/types/location";
 
 const LOCATIONS_PATH = "/settings/locations";
@@ -106,15 +111,69 @@ export async function setLocationActive(id: string, isActive: boolean): Promise<
 export async function deleteLocation(id: string): Promise<ActionResult<LocationResult>> {
   return runLocationAction("location:Delete", async (userId) => {
     const locationId = parseOrThrow(locationIdSchema, id);
-    return withAuditUser(userId, async (tx) => {
+    const imageKey = await withAuditUser(userId, async (tx) => {
       const location = await tx.location.findUnique({
         where: { id: locationId },
-        select: { _count: { select: { productionRecords: true, predictions: true, evaluations: true } } },
+        select: { imageKey: true, _count: { select: { productionRecords: true, predictions: true, evaluations: true } } },
       });
       if (!location) throw new LocationActionError(NOT_FOUND_ERROR);
       const { productionRecords, predictions, evaluations } = location._count;
       if (productionRecords + predictions + evaluations > 0) throw new LocationActionError(HAS_DATA_ERROR);
-      return tx.location.delete({ where: { id: locationId }, select: { id: true } });
+      await tx.location.delete({ where: { id: locationId } });
+      return location.imageKey;
     });
+    await deleteImageObject(imageKey);
+    return { id: locationId };
+  });
+}
+
+// Best effort: a leftover object is harmless, so a failed delete never fails the action.
+async function deleteImageObject(key: string | null): Promise<void> {
+  if (!key) return;
+  await deleteObject(key).catch((error) => console.error("R2 cleanup failed", key, error));
+}
+
+// Saves the new key and returns the previous one, so its object can be deleted after the commit.
+function replaceImageKey(userId: string, locationId: string, imageKey: string | null): Promise<string | null> {
+  return withAuditUser(userId, async (tx) => {
+    const location = await tx.location.findUnique({ where: { id: locationId }, select: { imageKey: true } });
+    if (!location) throw new LocationActionError(NOT_FOUND_ERROR);
+    await tx.location.update({ where: { id: locationId }, data: { imageKey } });
+    return location.imageKey;
+  });
+}
+
+export async function uploadLocationImage(formData: FormData): Promise<ActionResult<LocationResult>> {
+  return runLocationAction("location:Update", async (userId) => {
+    const locationId = parseOrThrow(locationIdSchema, formData.get("id"));
+    const file = formData.get("file");
+    if (!(file instanceof File) || file.size === 0) throw new LocationActionError("Choose a photo to upload");
+    if (file.size > MAX_LOCATION_IMAGE_BYTES) throw new LocationActionError("The photo must be 2 MB or smaller");
+
+    const bytes = new Uint8Array(await file.arrayBuffer());
+    const type = detectImageType(bytes);
+    if (!type) throw new LocationActionError("The photo must be a JPEG, PNG or WebP image");
+    if (!(await prisma.location.findUnique({ where: { id: locationId }, select: { id: true } }))) {
+      throw new LocationActionError(NOT_FOUND_ERROR);
+    }
+
+    const { extension, contentType } = LOCATION_IMAGE_TYPES[type];
+    const imageKey = `locations/${locationId}/${randomUUID()}${extension}`;
+    await putObject(imageKey, bytes, contentType);
+    try {
+      await deleteImageObject(await replaceImageKey(userId, locationId, imageKey));
+    } catch (error) {
+      await deleteImageObject(imageKey);
+      throw error;
+    }
+    return { id: locationId };
+  });
+}
+
+export async function removeLocationImage(id: string): Promise<ActionResult<LocationResult>> {
+  return runLocationAction("location:Update", async (userId) => {
+    const locationId = parseOrThrow(locationIdSchema, id);
+    await deleteImageObject(await replaceImageKey(userId, locationId, null));
+    return { id: locationId };
   });
 }

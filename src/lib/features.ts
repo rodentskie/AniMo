@@ -7,7 +7,7 @@ export const FEATURES = {
   excel: true, // spec 15: Excel import and export
   pdf: true, // spec 16: PDF report download
   contact: true, // spec 17: Contact Us
-  map: false, // spec 18: location map
+  map: true, // spec 18: location map
   residuals: false, // spec 19: residual diagnostics
   tour: false, // spec 20: guided tour
 } as const satisfies Record<string, boolean>

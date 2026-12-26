@@ -1,4 +1,5 @@
-import { Badge, Table, Text } from "@chakra-ui/react"
+import { Badge, Center, Image, Table, Text } from "@chakra-ui/react"
+import { LuImage } from "react-icons/lu"
 import { LocationRowActions } from "@/components/locations/LocationRowActions"
 import type { LocationRow } from "@/types/location"
 
@@ -10,6 +11,15 @@ interface LocationsTableProps {
 
 function EmptyCell() {
   return <Text color="fg.subtle">—</Text>
+}
+
+function Thumbnail({ url }: { url: string | null }) {
+  if (url) return <Image src={url} alt="" loading="lazy" w="12" h="8" rounded="sm" objectFit="cover" />
+  return (
+    <Center w="12" h="8" rounded="sm" bg="bg.muted" color="fg.muted" aria-hidden>
+      <LuImage />
+    </Center>
+  )
 }
 
 export function LocationsTable({ locations, canUpdate, canDelete }: LocationsTableProps) {
@@ -24,6 +34,7 @@ export function LocationsTable({ locations, canUpdate, canDelete }: LocationsTab
       <Table.Root size="sm" interactive>
         <Table.Header>
           <Table.Row>
+            <Table.ColumnHeader w="16">Photo</Table.ColumnHeader>
             <Table.ColumnHeader>Province</Table.ColumnHeader>
             <Table.ColumnHeader>Municipality</Table.ColumnHeader>
             <Table.ColumnHeader>Barangay</Table.ColumnHeader>
@@ -35,7 +46,17 @@ export function LocationsTable({ locations, canUpdate, canDelete }: LocationsTab
         <Table.Body>
           {locations.map((location) => (
             <Table.Row key={location.id}>
-              <Table.Cell>{location.province}</Table.Cell>
+              <Table.Cell>
+                <Thumbnail url={location.imageUrl} />
+              </Table.Cell>
+              <Table.Cell>
+                {location.province}
+                {location.latitude === null && (
+                  <Text textStyle="xs" color="fg.muted">
+                    No coordinates
+                  </Text>
+                )}
+              </Table.Cell>
               <Table.Cell>{location.municipality ?? <EmptyCell />}</Table.Cell>
               <Table.Cell>{location.barangay ?? <EmptyCell />}</Table.Cell>
               <Table.Cell>

@@ -76,6 +76,34 @@ const ADMIN_USER = {
 
 const DEFAULT_MODEL = { name: "ARIMA(1,1,1)", p: 1, d: 1, q: 1 };
 
+// The client's study provinces. A starting point only: admins edit them in Settings → Locations.
+const STUDY_LOCATIONS = [
+  {
+    province: "Nueva Ecija",
+    region: "Central Luzon · Region III",
+    latitude: 15.5784,
+    longitude: 120.9726,
+    description:
+      "Widely known as the Rice Granary of the Philippines, supported by extensive national irrigation systems and alluvial plains.",
+  },
+  {
+    province: "Pangasinan",
+    region: "Ilocos Region · Region I",
+    latitude: 15.8949,
+    longitude: 120.2863,
+    description:
+      "One of the country's leading rice producers, with broad lowland plains along the Agno River basin.",
+  },
+  {
+    province: "South Cotabato",
+    region: "SOCCSKSARGEN · Region XII",
+    latitude: 6.2969,
+    longitude: 124.8511,
+    description:
+      "A major rice-producing province of Mindanao, with irrigated lowlands in the Koronadal and Allah valleys.",
+  },
+];
+
 async function seedPolicies() {
   for (const { name, description, actions } of SYSTEM_POLICIES) {
     await prisma.policy.upsert({
@@ -160,13 +188,26 @@ async function seedAppSettings() {
   });
 }
 
+// Not an upsert: Postgres treats NULLs as distinct in the unique index, so (province, NULL, NULL) never matches.
+// Existing rows are left alone, so an admin's edits are kept.
+async function seedStudyLocations() {
+  for (const location of STUDY_LOCATIONS) {
+    const existing = await prisma.location.findFirst({
+      where: { province: location.province, municipality: null, barangay: null },
+      select: { id: true },
+    });
+    if (!existing) await prisma.location.create({ data: location });
+  }
+}
+
 async function main() {
   await seedPolicies();
   await seedRoles();
   await seedAdmin();
   await seedDefaultModel();
   await seedAppSettings();
-  console.log("Seeded system policies, roles, admin user, default ARIMA model and app settings");
+  await seedStudyLocations();
+  console.log("Seeded system policies, roles, admin user, default ARIMA model, app settings and study locations");
 }
 
 main()
