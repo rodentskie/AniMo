@@ -171,6 +171,11 @@
   - `Footer` (server): 4 columns, governance text uses `app_settings.organizationName` (fallback "this deployment"); `AppShell` is now async and reads the settings
   - `FloatingActions`: back-to-top after 400px scroll (`zIndex="banner"`); the Interactive Tour pill is deferred to spec 20
   - Home search uses `SEARCHABLE_LINKS` and also matches the href ("prediction" finds Estimation)
+- Home Page: Hero, Modules & Pipeline (**Dec 21, 2026**) - rebuilt the top of the home page from UI spec 03
+  - `Hero`: full-bleed rice-terrace photo (`public/images/hero.jpg`, credited in the README) with a forest gradient, location names read from the DB, and the mascot kept with a restyled speech bubble
+  - `TourBanner`, and `ModuleGrid` with 6 module cards, hidden when the page isn't available or the user lacks its read permission
+  - `PipelineStages`: "How AniMo Works" with keyboard-accessible stage buttons (`aria-pressed`) and a sticky detail panel; `ScrollToButton` scrolls to it from the hero
+  - Removed `GetStartedCard` and `SearchBar`; `.jpg` files bypass the auth proxy so the hero image loads
 - Home Page: Study Locations (**Dec 21, 2026**) - "Study Locations" section on the home page from UI spec 04, built from real `production_records` data
   - `src/lib/location-summary.ts` (`server-only`): `getLocationSummaries()` runs one raw query (yearly totals CTE + `DISTINCT ON` latest year + window average) starting from active `locations`, so locations without records are listed with nulls and `recordCount` 0; sums cast to `float8` so no `Decimal` reaches the client
   - `StudyLocations` (client): selectable cards (`aria-pressed`, 2px forest border when selected), 3/2/1 columns, first 6 + "View all in Data →"; selected panel with Latest Output, Average Annual, Latest Irrigated, Latest Non-irrigated and "Computed from N production records."; empty state when there are no active locations
@@ -299,3 +304,10 @@
   - Browser Back / Forward closes the tour. On close, focus returns to the opening button, or to another visible tour button when that one is on another page
   - Step text updated for features shipped since the spec: Excel (5), ADF and parameter modes (6), PDF (9)
   - Checked in Chromium as Admin and as a data-only role; the Classic theme and the seeded Analyst and Viewer roles were not
+- UI Enhancement Gaps (**Dec 26, 2026**) - fixes for what a check of UI specs 01–20 against the code found
+  - **Apply Differencing & Retest** also sets `d` in Manual mode (spec 13), once the retest succeeds; a plain ADF test leaves `d` alone
+  - Home pipeline stages 4 and 5 describe the automatic, manual and active-model orders (spec 14); the Dashboard module card no longer promises an outlook
+  - `/prediction` no longer scrolls sideways at 375px: the parameter mode control had a `max-content` minimum width, so its labels now wrap
+  - Classic theme `solid` colors use step 700 instead of 600 (white on `green.600` is 3.3:1, below WCAG AA; now 6.8:1)
+  - README describes the ARIMA app instead of ARIMAX; added the missing spec 03 history entry
+  - Not done: Combined estimate on the Dashboard for "All" (it shows Irrigated), permission filtering of the main nav links (matters only for custom roles), and ADF precision on almost noise-free series (normal equations; 800 comparisons on more realistic series matched statsmodels)
