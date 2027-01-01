@@ -320,3 +320,12 @@
   - IAM: `chat:Use`; the `add_chat_usage` migration adds it to the existing Analyst and Viewer policies. The login attempts cron also deletes chat counts older than 30 days
   - `ChatPanel` lives in the root layout like the tour: a non-modal card on desktop, a full-screen dialog on phones. The conversation is in memory only and resets on reload, sign out or a different user
   - Not checked: the Classic theme, print, screen readers, and how long AWS keeps Haiku 5.5 messages (the privacy text says "may keep them for a limited time")
+- AniMo Assistant Database Access (**Jan 1, 2027**) - the assistant answers questions about saved data through a read-only Postgres role, from feature spec 22
+  - Role `animo_assistant` (`add_assistant_role` migration): column-level `SELECT` on 8 tables, created without login or password; both are set by hand once per environment (README). No accounts, IAM, messages, logs, feedback comments or author ids
+  - `src/lib/chat-db.ts`: `pg` directly through `ASSISTANT_DATABASE_URL`, one connection per message, one `SELECT` at a time in a read-only transaction, 5 s, 50 rows, 3 queries per message. Refuses to run if the URL can read `users`. Without the variable, the assistant works as before
+  - `src/lib/chat-schema.ts` describes the tables, relationships and query rules; `npm run check:chat-db` compares it with the grants and checks that forbidden queries fail
+  - Data access only for users with all six read permissions and no `DENY` on them (`src/lib/chat-access.ts`)
+  - With data access the answer comes through a `reply` tool, because with the JSON reply the model sometimes said "I'll need to check" without querying
+  - Refunded only when the first Bedrock request of a message fails; later failures were already billed
+  - Replies follow the language of the latest message: the model names it first, and the message is repeated after the query results
+  - Checked in Chromium (light, dark, 375px, keyboard). Broad questions can be read in different ways, such as the latest year or all years
