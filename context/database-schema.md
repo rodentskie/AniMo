@@ -88,7 +88,7 @@ users  ──< dataset_uploads
 - Predictions and feedback are visible to every logged-in user. Only Admin can delete them.
 - Because resources are named per location (`animo:location/<id>`), a policy could later restrict a user to specific locations. For now every policy uses `*`.
 - `contact:Read` and `contact:Delete` are held only by Admin (through `*`). A user can send at most 5 contact messages per hour (counted from `contact_messages`).
-- `chat:Use` lets a user send up to `CHAT_DAILY_LIMIT` messages per day (default 5, every role, reset at midnight Asia/Manila). The message is counted in `chat_usage` with a conditional update before the model is called, and given back only if the Bedrock request fails. Rows older than 30 days are deleted by the daily cleanup cron.
+- `chat:Use` lets a user send up to `CHAT_DAILY_LIMIT` messages per day (default 5, every role, reset at midnight Asia/Manila). The message is counted in `chat_usage` with a conditional update before the model is called, and given back only if the first Bedrock request for it fails. Rows older than 30 days are deleted by the daily cleanup cron.
 - System roles and policies cannot be deleted.
 - `app:ManageSettings` is held only by Admin (through `*`). **Reading** the app settings needs no permission: every signed-in page uses them to render.
 
@@ -109,6 +109,14 @@ users  ──< dataset_uploads
 - Evaluation: fit on the first `n − testSize` years, predict the last `testSize`, and compute MAE / RMSE / MAPE in our own code. Each held-out year is saved in `evaluation_points` for the residual diagnostics (residual = actual − predicted); evaluations created before that table have no points.
 - **ADF stationarity test** (`src/lib/arima/adf.ts`): Augmented Dickey-Fuller with a constant only, lags chosen by AIC, MacKinnon critical values and p-values (ported from statsmodels), matching `adfuller(x, regression="c", autolag="AIC")`. It is computed on demand (Estimation page, report) from the series and year range and **never stored**: no table or column. `suggestDifferencing` tests d = 0, 1, 2 and stops at the first stationary result (p < 0.05). `npm run check:adf` compares it with statsmodels reference values.
 - Series (or selected ranges) with missing years, or with fewer than about 10 years of data, cannot be modelled; the UI flags this (checked in code, not in the schema).
+
+## AniMo Assistant Role
+
+- The assistant reads saved data as the Postgres role `animo_assistant`, through `ASSISTANT_DATABASE_URL` and `src/lib/chat-db.ts` (never the Prisma client). The `add_assistant_role` migration creates it without login or password; both are set by hand, once per environment (see README).
+- It has column-level `SELECT` on `locations` (not `imageKey` or the timestamps), `production_records` and `arima_models` (not the timestamps), `model_evaluations`, `evaluation_points`, `predictions` (not `createdById`), `prediction_points` and `feedback` (ratings and `createdAt` only). Nothing else.
+- **A migration that adds a table or column must decide whether the assistant may read it.** New ones are hidden by default. To share one, grant it in the migration and describe it in `src/lib/chat-schema.ts`; `npm run check:chat-db` compares the two.
+- The role is the same for every user, so the app offers data access only to users with `location`, `dataset`, `model`, `evaluation`, `prediction` and `feedback` `Read`, and no `DENY` on any of them (`src/lib/chat-access.ts`).
+- Each query is a single `SELECT` in a read-only transaction: 5 seconds, 50 rows, at most 3 per chat message. Queries and results aren't stored.
 
 ## Prisma Schema
 

@@ -112,7 +112,7 @@ export const PRIVACY_POLICY: LegalDocument = {
           type: "paragraph",
           requires: "chat",
           text: [
-            "Messages to the AniMo Assistant are processed by an AI model on Amazon Bedrock (Amazon Web Services), which may process them outside the Philippines and may keep them for a limited time to detect abuse. Your name and email address aren't sent with them.",
+            "Messages to the AniMo Assistant are processed by an AI model on Amazon Bedrock (Amazon Web Services), which may process them outside the Philippines and may keep them for a limited time to detect abuse. To answer questions about saved data, the production records, estimations, accuracy results and feedback ratings it needs are sent too. Your name and email address, and feedback comments, aren't.",
           ],
         },
       ],

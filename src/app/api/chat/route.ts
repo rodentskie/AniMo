@@ -1,13 +1,18 @@
 import { APIError } from "@anthropic-ai/sdk";
 import type { NextRequest } from "next/server";
 import { getBedrock } from "@/lib/bedrock";
-import { askAssistant } from "@/lib/chat";
+import { askAssistant, BilledChatError } from "@/lib/chat";
+import { canQueryData } from "@/lib/chat-access";
+import { createChatDb, isChatDbConfigured } from "@/lib/chat-db";
 import { getChatQuota, refundChatMessage, reserveChatMessage, type ChatReservation } from "@/lib/chat-limit";
 import { can, PERMISSION_DENIED_ERROR } from "@/lib/guards";
 import { CHAT_USE } from "@/lib/iam";
 import { getCurrentUser } from "@/lib/session";
-import { chatRequestSchema, type ChatAnswer, type ChatQuota, type ChatResponse } from "@/types/chat";
+import { chatRequestSchema, type ChatAnswer, type ChatQuota, type ChatResponse, type ChatStatus } from "@/types/chat";
 import type { CurrentUser } from "@/types/iam";
+
+// Longer than the deadline in askAssistant.
+export const maxDuration = 60;
 
 const SIGNED_OUT_ERROR = "Please sign in again.";
 const UNAVAILABLE_ERROR = "The assistant isn't available right now.";
@@ -20,6 +25,8 @@ function respond<T>(body: ChatResponse<T>, status = 200): Response {
 
 const fail = (error: string, status: number, data?: ChatQuota) => respond<ChatQuota>({ success: false, error, data }, status);
 
+const hasDataAccess = (user: CurrentUser) => isChatDbConfigured() && canQueryData(user.statements);
+
 // The user, or the response to send when they can't use the chat.
 async function authorizeChat(): Promise<CurrentUser | Response> {
   const user = await getCurrentUser();
@@ -31,6 +38,7 @@ async function authorizeChat(): Promise<CurrentUser | Response> {
 // Never logs the message text or request headers.
 function logError(error: unknown): void {
   if (error instanceof APIError) console.error(`Chat request failed: ${error.name}, status ${error.status ?? "none"}`);
+  else if (error instanceof BilledChatError) console.error(`Chat request failed after a query: ${error.message}`);
   else console.error("Chat request failed:", error instanceof Error ? error.name : "unknown error");
 }
 
@@ -40,7 +48,8 @@ export async function GET() {
   if (!getBedrock()) return fail(UNAVAILABLE_ERROR, 503);
 
   try {
-    return respond<ChatQuota>({ success: true, data: await getChatQuota(user.id) });
+    const quota = await getChatQuota(user.id);
+    return respond<ChatStatus>({ success: true, data: { ...quota, hasDataAccess: hasDataAccess(user) } });
   } catch (error) {
     logError(error);
     return fail(FAILED_ERROR, 500);
@@ -57,22 +66,25 @@ export async function POST(request: NextRequest) {
   const bedrock = getBedrock();
   if (!bedrock) return fail(UNAVAILABLE_ERROR, 503);
 
+  const db = hasDataAccess(user) ? createChatDb() : null;
   let reservation: ChatReservation | null = null;
   try {
     reservation = await reserveChatMessage(user.id);
     const { day, ...quota } = reservation;
     if (!day) return fail(LIMIT_ERROR, 429, quota);
 
-    const reply = await askAssistant(bedrock, parsed.data);
+    const reply = await askAssistant(bedrock, parsed.data, db);
     return respond<ChatAnswer>({ success: true, data: { ...reply, ...quota } });
   } catch (error) {
     logError(error);
     if (!reservation?.day) return fail(FAILED_ERROR, 502);
 
     const { day, limit, remaining } = reservation;
-    // Only a failed request is given back. An unusable reply was still billed, so refunding it would bypass the limit.
+    // Only a failed first request is given back. Anything later, or an unusable reply, was billed, so refunding it would bypass the limit.
     if (!(error instanceof APIError)) return fail(FAILED_ERROR, 502, { limit, remaining });
     await refundChatMessage(user.id, day).catch(logError);
     return fail(FAILED_ERROR, 502, { limit, remaining: remaining + 1 });
+  } finally {
+    await db?.close();
   }
 }

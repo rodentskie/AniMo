@@ -7,6 +7,7 @@ import type { ChatTurn } from "@/types/chat"
 
 const GREETING = "Hi! I'm the AniMo Assistant. Ask me about using AniMo, ARIMA or rice production estimates."
 const SUGGESTIONS = ["How do I run an estimation?", "What do p, d and q mean?", "How do I read MAPE?"]
+const DATA_SUGGESTIONS = ["How do I run an estimation?", "Which location produces the most rice?", "How do I read MAPE?"]
 
 function Bubble({ role, content }: ChatTurn) {
   const isUser = role === "user"
@@ -38,6 +39,7 @@ interface ChatMessagesProps {
 export function ChatMessages({ canSend }: ChatMessagesProps) {
   const messages = useChatStore((state) => state.messages)
   const pending = useChatStore((state) => state.pending)
+  const hasDataAccess = useChatStore((state) => state.hasDataAccess)
   const send = useChatStore((state) => state.send)
   const endRef = useRef<HTMLDivElement>(null)
   const isEmpty = messages.length === 0 && pending === null
@@ -51,7 +53,7 @@ export function ChatMessages({ canSend }: ChatMessagesProps) {
       <Bubble role="assistant" content={GREETING} />
       {isEmpty && canSend && (
         <Stack gap="2" align="flex-start">
-          {SUGGESTIONS.map((question) => (
+          {(hasDataAccess ? DATA_SUGGESTIONS : SUGGESTIONS).map((question) => (
             <Button key={question} type="button" size="sm" variant="outline" rounded="full" onClick={() => send(question)}>
               {question}
             </Button>
