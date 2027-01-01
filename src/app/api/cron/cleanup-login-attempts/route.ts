@@ -1,4 +1,5 @@
 import type { NextRequest } from "next/server";
+import { chatDay } from "@/lib/chat-limit";
 import { prisma } from "@/lib/prisma";
 
 const RETENTION_DAYS = 30;
@@ -17,5 +18,7 @@ export async function GET(request: NextRequest) {
     where: { createdAt: { lt: cutoff } },
   });
 
-  return Response.json({ deleted: count });
+  const chatUsage = await prisma.chatUsage.deleteMany({ where: { day: { lt: chatDay(cutoff) } } });
+
+  return Response.json({ deleted: count, deletedChatUsage: chatUsage.count });
 }

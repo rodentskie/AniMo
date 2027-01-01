@@ -10,6 +10,7 @@ export const FEATURES = {
   map: true, // spec 18: location map
   residuals: true, // spec 19: residual diagnostics
   tour: true, // spec 20: guided tour
+  chat: true, // feature spec 21: AniMo Assistant
 } as const satisfies Record<string, boolean>
 
 export type Feature = keyof typeof FEATURES

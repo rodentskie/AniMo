@@ -16,9 +16,12 @@
     "db:seed": "prisma db seed",
     "db:studio": "prisma studio",
     "check:adf": "tsx --conditions=react-server scripts/check-adf.ts",
+    "check:chat-guardrail": "tsx --conditions=react-server scripts/check-chat-guardrail.ts",
     "check:arima-summary": "tsx --conditions=react-server scripts/check-arima-summary.ts"
   },
   "dependencies": {
+    "@anthropic-ai/bedrock-sdk": "^1.4.2",
+    "@anthropic-ai/sdk": "^1.25.0",
     "@aws-sdk/client-s3": "^3.1182.0",
     "@aws-sdk/s3-request-presigner": "^3.1182.0",
     "@chakra-ui/charts": "^3.38.0",

@@ -311,3 +311,12 @@
   - Classic theme `solid` colors use step 700 instead of 600 (white on `green.600` is 3.3:1, below WCAG AA; now 6.8:1)
   - README describes the ARIMA app instead of ARIMAX; added the missing spec 03 history entry
   - Not done: Combined estimate on the Dashboard for "All" (it shows Irrigated), permission filtering of the main nav links (matters only for custom roles), and ADF precision on almost noise-free series (normal equations; 800 comparisons on more realistic series matched statsmodels)
+- AniMo Assistant (**Jan 1, 2027**) - Bedrock chatbot from feature spec 21, in place of the floating Interactive Tour button; `chat` feature flag shipped
+  - Claude Haiku 5.5 through `AnthropicBedrock` (`src/lib/bedrock.ts`), created on first use, so missing variables only disable the chat. `AWS_BEARER_TOKEN` is passed explicitly, because the SDK only reads `AWS_BEARER_TOKEN_BEDROCK`
+  - Guardrail: one call with structured output `{ onTopic, answer }`; the server replaces off-topic answers and refusals with a fixed message. The system prompt is built from the guide, FAQ, About and glossary content. `npm run check:chat-guardrail` checks 23 questions against the real model
+  - Limit: `CHAT_DAILY_LIMIT` messages per user per day (default 5, every role, resets at midnight Asia/Manila) in `chat_usage`, counted atomically before the model call. Refunded only when the Bedrock request fails; an unusable reply is billed, so it counts. Messages are never stored
+  - `createMany` with `skipDuplicates` instead of the spec's first idea of an `upsert`, which failed when a user's first messages of the day arrived together
+  - `GET` / `POST /api/chat` rather than a Server Action, because Next.js runs Server Actions one at a time per client
+  - IAM: `chat:Use`; the `add_chat_usage` migration adds it to the existing Analyst and Viewer policies. The login attempts cron also deletes chat counts older than 30 days
+  - `ChatPanel` lives in the root layout like the tour: a non-modal card on desktop, a full-screen dialog on phones. The conversation is in memory only and resets on reload, sign out or a different user
+  - Not checked: the Classic theme, print, screen readers, and how long AWS keeps Haiku 5.5 messages (the privacy text says "may keep them for a limited time")
