@@ -26,6 +26,7 @@ model User {
   feedback        Feedback[]
   datasetUploads  DatasetUpload[]
   contactMessages ContactMessage[]
+  chatUsage       ChatUsage[]
 
   @@map("users")
 }
@@ -308,6 +309,20 @@ model ContactMessage {
 
   @@index([createdAt])
   @@map("contact_messages")
+}
+
+// ───────── Chat ─────────
+// Messages sent to the AniMo Assistant per user per day. Only the count is stored, never the messages.
+model ChatUsage {
+  userId String
+  day    DateTime @db.Date // calendar day in Asia/Manila
+  count  Int      @default(0)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([userId, day])
+  @@index([day])
+  @@map("chat_usage")
 }
 
 // ───────── File Storage ─────────

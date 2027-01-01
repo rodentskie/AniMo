@@ -5,6 +5,7 @@ import { Navbar } from "@/components/layout/Navbar"
 import { TourProvider } from "@/components/tour/TourProvider"
 import { getAppSettings } from "@/lib/app-settings"
 import { can } from "@/lib/guards"
+import { CHAT_USE } from "@/lib/iam"
 import { ANALYSIS_GUIDE_ITEMS, FOOTER_COLUMNS, type NavLink } from "@/lib/nav"
 import { TOUR_PERMISSIONS } from "@/lib/tour-steps"
 import type { CurrentUser } from "@/types/iam"
@@ -32,7 +33,7 @@ export async function AppShell({ user, children }: AppShellProps) {
         {children}
       </Box>
       <Footer organizationName={organizationName} columns={footerColumns} />
-      <FloatingActions />
+      <FloatingActions userId={user.id} canChat={can(user, CHAT_USE)} />
       <TourProvider permissions={TOUR_PERMISSIONS.filter((permission) => can(user, permission))} />
     </Flex>
   )

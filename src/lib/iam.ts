@@ -13,6 +13,9 @@ export const CONTACT_SUBMIT = "contact:Submit";
 export const CONTACT_READ = "contact:Read";
 export const CONTACT_DELETE = "contact:Delete";
 
+// Resource `chat`: the AniMo Assistant.
+export const CHAT_USE = "chat:Use";
+
 function escapeRegex(value: string): string {
   return value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 }

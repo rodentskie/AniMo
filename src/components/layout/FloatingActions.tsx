@@ -1,9 +1,9 @@
 "use client"
 
-import { HStack, Icon, IconButton, Text } from "@chakra-ui/react"
+import { HStack, IconButton } from "@chakra-ui/react"
 import { useEffect, useState } from "react"
-import { LuArrowUp, LuCircleHelp } from "react-icons/lu"
-import { TourButton } from "@/components/tour/TourButton"
+import { LuArrowUp } from "react-icons/lu"
+import { ChatButton } from "@/components/chat/ChatButton"
 
 const SHOW_AFTER_PX = 400
 
@@ -20,7 +20,12 @@ function useScrolledPast(threshold: number): boolean {
   return scrolledPast
 }
 
-export function FloatingActions() {
+interface FloatingActionsProps {
+  userId: string
+  canChat: boolean
+}
+
+export function FloatingActions({ userId, canChat }: FloatingActionsProps) {
   const showBackToTop = useScrolledPast(SHOW_AFTER_PX)
 
   return (
@@ -47,25 +52,7 @@ export function FloatingActions() {
           <LuArrowUp />
         </IconButton>
       )}
-      <TourButton
-        triggerId="floating"
-        aria-label="Interactive Tour"
-        size="md"
-        rounded="full"
-        bg="brand.900"
-        color="white"
-        borderColor="whiteAlpha.300"
-        boxShadow="md"
-        px={{ base: "0", md: "5" }}
-        _hover={{ bg: "brand.800" }}
-      >
-        <Icon color="accent.400">
-          <LuCircleHelp />
-        </Icon>
-        <Text as="span" hideBelow="md">
-          Interactive Tour
-        </Text>
-      </TourButton>
+      {canChat && <ChatButton userId={userId} />}
     </HStack>
   )
 }

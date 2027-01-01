@@ -1,7 +1,7 @@
 import type { ContentSectionData } from "@/types/content"
 
 // Template text: the client's legal counsel or Data Protection Officer must review it before going live.
-export const LEGAL_LAST_UPDATED = "December 22, 2026"
+export const LEGAL_LAST_UPDATED = "January 1, 2027"
 
 export interface LegalDocument {
   title: string
@@ -62,6 +62,13 @@ export const PRIVACY_POLICY: LegalDocument = {
                 " dataset files you import are kept in private storage as a record of what was imported.",
               ],
             },
+            {
+              requires: "chat",
+              text: [
+                em("Assistant messages:"),
+                " questions you send to the AniMo Assistant are used to generate an answer. AniMo doesn't save the conversation, only how many messages you sent each day. Please don't include personal information in your questions.",
+              ],
+            },
           ],
         },
       ],
@@ -101,6 +108,13 @@ export const PRIVACY_POLICY: LegalDocument = {
             "We don't sell personal information. It's processed only by the service providers that host the application, database and file storage (Cloudflare R2), under their data-protection terms, or when the law requires disclosure.",
           ],
         },
+        {
+          type: "paragraph",
+          requires: "chat",
+          text: [
+            "Messages to the AniMo Assistant are processed by an AI model on Amazon Bedrock (Amazon Web Services), which may process them outside the Philippines and may keep them for a limited time to detect abuse. Your name and email address aren't sent with them.",
+          ],
+        },
       ],
     },
     {
@@ -109,7 +123,9 @@ export const PRIVACY_POLICY: LegalDocument = {
         {
           type: "paragraph",
           text: [
-            "Account details are kept while the account exists; deactivated accounts are kept so the history stays accurate. Sign-in records are deleted after 30 days. The audit log, estimations",
+            "Account details are kept while the account exists; deactivated accounts are kept so the history stays accurate. Sign-in records are deleted after 30 days.",
+            { text: " Daily assistant message counts are deleted after about 30 days.", requires: "chat" },
+            " The audit log, estimations",
             { text: " and feedback", unless: "contact" },
             { text: ", feedback and messages", requires: "contact" },
             " are kept as system records unless an administrator deletes them.",
