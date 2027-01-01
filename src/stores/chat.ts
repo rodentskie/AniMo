@@ -5,6 +5,7 @@ import {
   type ChatAnswer,
   type ChatQuota,
   type ChatResponse,
+  type ChatStatus,
   type ChatTurn,
 } from "@/types/chat"
 
@@ -25,6 +26,7 @@ interface ChatState {
   error: string | null
   isUnavailable: boolean
   quota: ChatQuota | null
+  hasDataAccess: boolean
   setUser: (userId: string) => void
   open: () => void
   close: () => void
@@ -42,6 +44,7 @@ const EMPTY = {
   error: null,
   isUnavailable: false,
   quota: null,
+  hasDataAccess: false,
 } satisfies Partial<ChatState>
 
 interface ChatResult<T> extends ChatResponse<T> {
@@ -73,10 +76,12 @@ export const useChatStore = create<ChatState>()((set, get) => {
 
   async function loadQuota() {
     const current = session
-    const { success, data, error, status } = await request<ChatQuota>()
+    const { success, data, error, status } = await request<ChatStatus>()
     if (current !== session) return
-    if (success && data) set({ quota: data, isUnavailable: false })
-    else set({ error: error ?? GENERIC_ERROR, isUnavailable: status === 503 })
+    if (success && data) {
+      const { hasDataAccess, ...quota } = data
+      set({ quota, hasDataAccess, isUnavailable: false })
+    } else set({ error: error ?? GENERIC_ERROR, isUnavailable: status === 503 })
   }
 
   return {

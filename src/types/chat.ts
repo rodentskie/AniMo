@@ -40,6 +40,11 @@ export interface ChatQuota {
   remaining: number;
 }
 
+export interface ChatStatus extends ChatQuota {
+  // Whether the assistant can look up saved data for this user.
+  hasDataAccess: boolean;
+}
+
 export type ChatAnswer = ChatReply & ChatQuota;
 
 export interface ChatResponse<T> {

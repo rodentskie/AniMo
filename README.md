@@ -39,6 +39,24 @@ npm install
 
 The development server runs at [http://localhost:3000](http://localhost:3000).
 
+## AniMo Assistant
+
+The assistant needs the Bedrock variables in `.env.example`. To also let it look up saved data, give it a read-only database login, once per environment:
+
+1. Apply the migrations. They create the `animo_assistant` role, which can't log in yet.
+2. Connect to the database as its owner and set a strong password:
+
+   ```sql
+   ALTER ROLE animo_assistant LOGIN PASSWORD 'a-long-random-password';
+   ```
+
+3. Set `ASSISTANT_DATABASE_URL` to the same host and database as `DATABASE_URL`, with that user and password.
+4. Run `npm run check:chat-db` to confirm what the role can and can't read.
+
+Without `ASSISTANT_DATABASE_URL`, the assistant still answers questions about using AniMo and ARIMA.
+
+`npm run check:chat-guardrail` checks the answers against the real model, so it costs a little.
+
 ## Image Credits
 
 - Philippines outline on the home page map (`src/lib/geo/philippines.ts`): [Natural Earth](https://www.naturalearthdata.com/) 1:50m admin-0 countries, **public domain**; simplified.

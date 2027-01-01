@@ -164,7 +164,7 @@ export const GUIDE_CARDS: GuideCardContent[] = [
     text: [
       "Click ",
       strong("Ask AniMo"),
-      " at the bottom right to ask about using AniMo, ARIMA, the error metrics or rice production estimates, in English or Filipino. It doesn't answer other topics, can't see your records and can't run estimations. Each user has a limited number of messages per day, which resets at midnight Philippine time. AI answers can be wrong, so check important results on the page itself.",
+      " at the bottom right to ask about using AniMo, ARIMA, the error metrics or rice production estimates, in English or Filipino. If your role can view all the data, it can also look up saved locations, production records, estimations, accuracy results and feedback ratings. It can't see accounts, messages or uploaded files, change anything or run estimations, and it doesn't answer other topics. Each user has a limited number of messages per day, which resets at midnight Philippine time. AI answers can be wrong, so check important results on the page itself.",
     ],
   },
 ]
